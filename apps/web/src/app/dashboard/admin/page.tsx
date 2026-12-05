@@ -47,6 +47,12 @@ export default async function AdminHomePage() {
       description: 'Contrôler les justificatifs IFU/RCCM des agences et formateurs.',
     },
     {
+      href: '/dashboard/admin/castings',
+      title: 'Modération des castings',
+      count: stats.castings.pending,
+      description: 'Relire les annonces et vérifier qu’aucun frais n’est demandé aux modèles.',
+    },
+    {
       href: '/dashboard/admin/signalements',
       title: 'Signalements',
       count: reports.total,
@@ -165,6 +171,15 @@ export default async function AdminHomePage() {
           rows={[
             { label: 'En attente', value: stats.experiences.pending },
             { label: 'Vérifiées', value: stats.experiences.verified },
+          ]}
+        />
+        <Breakdown
+          title="Castings et candidatures"
+          rows={[
+            { label: 'Castings publiés', value: stats.castings.published },
+            { label: 'Castings en attente', value: stats.castings.pending },
+            { label: 'Candidatures reçues', value: stats.applications.total },
+            { label: 'Candidatures sur 7 jours', value: stats.applications.newLast7Days },
           ]}
         />
         <Breakdown

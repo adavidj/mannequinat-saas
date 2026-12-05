@@ -66,7 +66,7 @@ export class AccountService {
       ],
     };
 
-    const [photos, experiences, conversations, subscriptions, payments, reports] =
+    const [photos, experiences, conversations, subscriptions, payments, reports, applications, castings] =
       await Promise.all([
         profile
           ? this.prisma.photo.findMany({
@@ -104,6 +104,31 @@ export class AccountService {
           where: { reporterId: userId },
           orderBy: { createdAt: 'asc' },
         }),
+        profile
+          ? this.prisma.application.findMany({
+              where: { profileId: profile.id },
+              orderBy: { createdAt: 'asc' },
+              include: {
+                casting: {
+                  select: {
+                    id: true,
+                    title: true,
+                    city: true,
+                    eventDate: true,
+                    status: true,
+                    organization: { select: { name: true } },
+                  },
+                },
+              },
+            })
+          : Promise.resolve([]),
+        organizationIds.length
+          ? this.prisma.casting.findMany({
+              where: { organizationId: { in: organizationIds } },
+              orderBy: { createdAt: 'asc' },
+              include: { _count: { select: { applications: true } } },
+            })
+          : Promise.resolve([]),
       ]);
 
     await this.audit.log({
@@ -216,6 +241,33 @@ export class AccountService {
         status: report.status,
         createdAt: report.createdAt,
         updatedAt: report.updatedAt,
+      })),
+      applications: applications.map((application) => ({
+        id: application.id,
+        status: application.status,
+        coverMessage: application.coverMessage,
+        consentText: application.consentText,
+        consentAt: application.consentAt,
+        createdAt: application.createdAt,
+        updatedAt: application.updatedAt,
+        casting: application.casting,
+      })),
+      castings: castings.map((casting) => ({
+        id: casting.id,
+        title: casting.title,
+        description: casting.description,
+        category: casting.category,
+        city: casting.city,
+        eventDate: casting.eventDate,
+        applicationDeadline: casting.applicationDeadline,
+        remunerationType: casting.remunerationType,
+        remunerationDetail: casting.remunerationDetail,
+        openToBeginners: casting.openToBeginners,
+        criteria: casting.criteria,
+        status: casting.status,
+        applicationCount: casting._count.applications,
+        createdAt: casting.createdAt,
+        updatedAt: casting.updatedAt,
       })),
     };
   }

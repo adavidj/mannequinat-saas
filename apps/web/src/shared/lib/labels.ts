@@ -1,5 +1,9 @@
 import type {
+  ApplicationStatus,
   BillingInterval,
+  CastingCategory,
+  CastingRemunerationType,
+  CastingStatus,
   ModerationStatus,
   OrganizationType,
   PaymentProvider,
@@ -158,6 +162,59 @@ export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   CONVERSATION: 'Conversation',
   MESSAGE: 'Message',
   PHOTO: 'Photo',
+  CASTING: 'Casting',
+};
+
+export const CASTING_CATEGORY_LABELS: Record<CastingCategory, string> = {
+  DEFILE: 'Défilé',
+  SHOOTING_PHOTO: 'Shooting photo',
+  PUBLICITE: 'Publicité',
+  MODE_EDITORIAL: 'Mode éditoriale',
+  BEAUTE: 'Beauté',
+  ECOMMERCE: 'E-commerce',
+  VIDEO_CLIP: 'Clip vidéo',
+  EVENEMENTIEL: 'Événementiel',
+  AUTRE: 'Autre',
+};
+
+export const REMUNERATION_TYPE_LABELS: Record<CastingRemunerationType, string> = {
+  REMUNEREE: 'Rémunérée',
+  NON_REMUNEREE: 'Non rémunérée',
+  EN_NATURE: 'Rémunération en nature',
+};
+
+export const CASTING_STATUS_LABELS: Record<CastingStatus, string> = {
+  BROUILLON: 'Brouillon',
+  EN_VERIFICATION: 'En vérification',
+  PUBLIE: 'Publié',
+  CLOS: 'Clos',
+  REFUSE: 'Refusé',
+};
+
+export const CASTING_STATUS_STYLES: Record<CastingStatus, string> = {
+  BROUILLON: 'bg-slate-100 text-slate-700 ring-slate-200',
+  EN_VERIFICATION: 'bg-amber-50 text-amber-800 ring-amber-200',
+  PUBLIE: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  CLOS: 'bg-slate-100 text-slate-600 ring-slate-200',
+  REFUSE: 'bg-red-50 text-red-800 ring-red-200',
+};
+
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  ENVOYEE: 'Envoyée',
+  VUE: 'Vue par le recruteur',
+  PRESELECTIONNEE: 'Présélectionnée',
+  RETENUE: 'Retenue',
+  DECLINEE: 'Non retenue',
+  RETIREE: 'Retirée',
+};
+
+export const APPLICATION_STATUS_STYLES: Record<ApplicationStatus, string> = {
+  ENVOYEE: 'bg-sky-50 text-sky-800 ring-sky-200',
+  VUE: 'bg-brand-50 text-brand-800 ring-brand-200',
+  PRESELECTIONNEE: 'bg-amber-50 text-amber-800 ring-amber-200',
+  RETENUE: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  DECLINEE: 'bg-red-50 text-red-800 ring-red-200',
+  RETIREE: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
 export function formatDate(value: string | null | undefined): string {

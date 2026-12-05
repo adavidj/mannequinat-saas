@@ -72,6 +72,8 @@ function createService() {
       deleteMany: vi.fn().mockResolvedValue(undefined),
     },
     payment: { findMany: vi.fn().mockResolvedValue([]) },
+    application: { findMany: vi.fn().mockResolvedValue([]) },
+    casting: { findMany: vi.fn().mockResolvedValue([]) },
     refreshToken: { deleteMany: vi.fn().mockResolvedValue(undefined) },
     emailVerificationToken: { deleteMany: vi.fn().mockResolvedValue(undefined) },
     $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => callback(prisma)),
