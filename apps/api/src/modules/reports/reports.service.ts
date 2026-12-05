@@ -151,6 +151,12 @@ export class ReportsService {
         );
         return;
       }
+      case ReportTargetType.CASTING: {
+        await this.requireEntity(
+          this.prisma.casting.findUnique({ where: { id: targetId }, select: { id: true } }),
+        );
+        return;
+      }
       case ReportTargetType.CONVERSATION: {
         await this.requireParticipantConversation(reporterId, targetId);
         return;

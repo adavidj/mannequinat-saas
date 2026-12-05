@@ -49,6 +49,11 @@ export class AdminService {
       conversationsTotal,
       messagesTotal,
       messagesLast7Days,
+      castingsTotal,
+      castingsPending,
+      castingsPublished,
+      applicationsTotal,
+      applicationsNew7Days,
       activity,
     ] = await this.prisma.$transaction([
       this.prisma.user.count(),
@@ -83,6 +88,11 @@ export class AdminService {
       this.prisma.conversation.count(),
       this.prisma.message.count(),
       this.prisma.message.count({ where: { sentAt: { gte: last7Days } } }),
+      this.prisma.casting.count(),
+      this.prisma.casting.count({ where: { status: 'EN_VERIFICATION' } }),
+      this.prisma.casting.count({ where: { status: 'PUBLIE' } }),
+      this.prisma.application.count(),
+      this.prisma.application.count({ where: { createdAt: { gte: last7Days } } }),
       this.prisma.auditLog.findMany({
         orderBy: { createdAt: 'desc' },
         take: 12,
@@ -155,6 +165,15 @@ export class AdminService {
         conversations: conversationsTotal,
         messages: messagesTotal,
         messagesLast7Days,
+      },
+      castings: {
+        total: castingsTotal,
+        pending: castingsPending,
+        published: castingsPublished,
+      },
+      applications: {
+        total: applicationsTotal,
+        newLast7Days: applicationsNew7Days,
       },
       activity,
     };

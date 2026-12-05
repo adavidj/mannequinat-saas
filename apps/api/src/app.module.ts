@@ -19,6 +19,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { BillingModule } from './modules/billing/billing.module';
+import { CastingsModule } from './modules/castings/castings.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { BillingModule } from './modules/billing/billing.module';
     NotificationsModule,
     AdminModule,
     BillingModule,
+    CastingsModule,
   ],
   providers: [
     {

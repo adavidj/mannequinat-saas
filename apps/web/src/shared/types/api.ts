@@ -41,7 +41,13 @@ export type AdminPhoto = OwnedPhotoWithUrl & {
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
 
 export type ReportTargetType =
-  'USER' | 'PROFILE' | 'ORGANIZATION' | 'CONVERSATION' | 'MESSAGE' | 'PHOTO';
+  | 'USER'
+  | 'PROFILE'
+  | 'ORGANIZATION'
+  | 'CONVERSATION'
+  | 'MESSAGE'
+  | 'PHOTO'
+  | 'CASTING';
 
 export type AdminReport = {
   id: string;
@@ -200,6 +206,15 @@ export type AdminStats = {
     messages: number;
     messagesLast7Days: number;
   };
+  castings: {
+    total: number;
+    pending: number;
+    published: number;
+  };
+  applications: {
+    total: number;
+    newLast7Days: number;
+  };
   activity: Array<{
     id: string;
     action: string;
@@ -331,6 +346,12 @@ export type NotificationType =
   | 'EXPERIENCE_REJECTED'
   | 'ORGANIZATION_APPROVED'
   | 'ORGANIZATION_REJECTED'
+  | 'CASTING_APPROVED'
+  | 'CASTING_REJECTED'
+  | 'CASTING_CLOSED'
+  | 'APPLICATION_RECEIVED'
+  | 'APPLICATION_STATUS_UPDATED'
+  | 'APPLICATION_WITHDRAWN'
   | 'REPORT_UPDATED'
   | 'ACCOUNT_SUSPENDED'
   | 'ACCOUNT_REACTIVATED';
@@ -351,4 +372,123 @@ export type NotificationList = {
   unreadCount: number;
   take: number;
   skip: number;
+};
+
+export type CastingCategory =
+  | 'DEFILE'
+  | 'SHOOTING_PHOTO'
+  | 'PUBLICITE'
+  | 'MODE_EDITORIAL'
+  | 'BEAUTE'
+  | 'ECOMMERCE'
+  | 'VIDEO_CLIP'
+  | 'EVENEMENTIEL'
+  | 'AUTRE';
+
+export type CastingRemunerationType = 'REMUNEREE' | 'NON_REMUNEREE' | 'EN_NATURE';
+
+export type CastingStatus = 'BROUILLON' | 'EN_VERIFICATION' | 'PUBLIE' | 'CLOS' | 'REFUSE';
+
+export type ApplicationStatus =
+  | 'ENVOYEE'
+  | 'VUE'
+  | 'PRESELECTIONNEE'
+  | 'RETENUE'
+  | 'DECLINEE'
+  | 'RETIREE';
+
+export type CastingAgeBand = '18-20' | '21-25' | '26-30' | '31-35' | '36+';
+
+export type CastingHeightBand = '<160' | '160-169' | '170-174' | '175-179' | '180+';
+
+export type CastingSpecialty =
+  | 'MODE_EDITORIAL'
+  | 'COMMERCIAL_PUBLICITE'
+  | 'BEAUTE'
+  | 'DEFILE'
+  | 'PHOTO'
+  | 'ECOMMERCE'
+  | 'VIDEO';
+
+export type CastingCriteria = {
+  city?: string;
+  ageBand?: CastingAgeBand;
+  heightBand?: CastingHeightBand;
+  specialty?: CastingSpecialty;
+  experience?: ProfileLevel;
+  availability?: string;
+};
+
+export type PublicCasting = {
+  id: string;
+  title: string;
+  description: string;
+  category: CastingCategory;
+  city: string;
+  eventDate: string;
+  applicationDeadline: string;
+  remunerationType: CastingRemunerationType;
+  remunerationDetail: string;
+  openToBeginners: boolean;
+  criteria: CastingCriteria | null;
+  status: CastingStatus;
+  organization: { id: string; name: string };
+  applicationCount: number;
+  publishedAt: string | null;
+};
+
+export type CastingDetail = PublicCasting & {
+  hasApplied: boolean;
+  applicationStatus: ApplicationStatus | null;
+  canApply: boolean;
+  applyBlockedReason: string | null;
+};
+
+export type OwnedCasting = PublicCasting & {
+  organizationId: string;
+  requiresEnhancedReview: boolean;
+  flaggedTerms: string[];
+  rejectionReason: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ApplicationCastingSummary = {
+  id: string;
+  title: string;
+  city: string;
+  eventDate: string;
+  applicationDeadline: string;
+  status: CastingStatus;
+  organization: { id: string; name: string };
+};
+
+export type OwnedApplication = {
+  id: string;
+  status: ApplicationStatus;
+  coverMessage: string | null;
+  consentText: string;
+  consentAt: string;
+  viewedAt: string | null;
+  shortlistedAt: string | null;
+  selectedAt: string | null;
+  declinedAt: string | null;
+  withdrawnAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  casting: ApplicationCastingSummary;
+};
+
+export type RecruiterApplication = OwnedApplication & {
+  profile: {
+    id: string;
+    displayName: string;
+    city: string;
+    level: ProfileLevel;
+    bio: string | null;
+    photos: DiscoveryPhoto[];
+  };
 };
