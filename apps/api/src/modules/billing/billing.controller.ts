@@ -44,6 +44,11 @@ export class BillingController {
     return this.billing.cancel(user.id);
   }
 
+  @Post('subscription/retry')
+  async retry(@CurrentUser() user: AuthenticatedUser) {
+    return this.billing.retryPayment(user.id);
+  }
+
   @Get('payments/:paymentId/invoice')
   async invoice(@CurrentUser() user: AuthenticatedUser, @Param('paymentId') paymentId: string) {
     return this.billing.invoice(user.id, paymentId);

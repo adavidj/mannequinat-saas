@@ -57,17 +57,20 @@ function createService() {
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const notifications = { notify: vi.fn().mockResolvedValue(undefined) };
+  const entitlements = { assertCanActivateCasting: vi.fn().mockResolvedValue(undefined) };
   return {
     service: new CastingsService(
       prisma as never,
       organizations as never,
       audit as never,
       notifications as never,
+      entitlements as never,
     ),
     prisma,
     organizations,
     audit,
     notifications,
+    entitlements,
   };
 }
 
@@ -95,7 +98,9 @@ describe('CastingsService', () => {
 
     const result = await service.createForOrganization(
       'agency-1',
-      input({ description: 'Une caution de 10 000 FCFA est demandée avant de participer au défilé.' }),
+      input({
+        description: 'Une caution de 10 000 FCFA est demandée avant de participer au défilé.',
+      }),
       {},
     );
 
@@ -145,9 +150,7 @@ describe('CastingsService', () => {
         data: expect.objectContaining({ status: 'EN_VERIFICATION' }),
       }),
     );
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'casting.submit' }),
-    );
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'casting.submit' }));
     expect(result.status).toBe('EN_VERIFICATION');
   });
 

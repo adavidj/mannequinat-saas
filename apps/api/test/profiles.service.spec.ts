@@ -50,7 +50,14 @@ function createService(
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
 
   return {
-    service: new ProfilesService(prisma as never, encryption as never, audit as never),
+    service: new ProfilesService(
+      prisma as never,
+      encryption as never,
+      audit as never,
+      {
+        assertCanViewStats: vi.fn(),
+      } as never,
+    ),
     prisma,
     encryption,
     audit,

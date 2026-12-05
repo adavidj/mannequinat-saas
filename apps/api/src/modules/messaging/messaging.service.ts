@@ -1,19 +1,12 @@
-import {
-  ForbiddenException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ProfileVisibility, ReportTargetType, UserRole, VerificationStatus } from '@prisma/client';
 
 import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { CreateConversationDto, ReportConversationDto, SendMessageDto } from './dto/messaging.dto';
-
-const MAX_NEW_CONVERSATIONS_PER_DAY = 10;
 
 type AuditContext = { ipAddress?: string | null; userAgent?: string | null };
 
@@ -24,6 +17,7 @@ export class MessagingService {
     private readonly organizations: OrganizationsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async createConversation(userId: string, input: CreateConversationDto, context: AuditContext) {
@@ -54,17 +48,7 @@ export class MessagingService {
       return existing;
     }
 
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);
-    const count = await this.prisma.conversation.count({
-      where: { organizationId: organization.id, createdAt: { gte: since } },
-    });
-    if (count >= MAX_NEW_CONVERSATIONS_PER_DAY) {
-      throw new HttpException(
-        'Quota quotidien de nouvelles conversations atteint.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    await this.entitlements.assertCanContact(userId);
 
     const conversation = await this.prisma.conversation.create({
       data: { organizationId: organization.id, profileId: profile.id },

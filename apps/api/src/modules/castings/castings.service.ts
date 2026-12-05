@@ -5,14 +5,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Casting,
-  CastingStatus,
-  Prisma,
-} from '@prisma/client';
+import { Casting, CastingStatus, Prisma } from '@prisma/client';
 
 import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { detectForbiddenCriteria, detectMoneyRequest } from './casting-policy';
@@ -71,6 +68,7 @@ export class CastingsService {
     private readonly organizations: OrganizationsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -85,16 +83,12 @@ export class CastingsService {
 
     const where: Prisma.CastingWhereInput = {
       status: CastingStatus.PUBLIE,
-      ...(filters.city
-        ? { city: { contains: filters.city, mode: 'insensitive' as const } }
-        : {}),
+      ...(filters.city ? { city: { contains: filters.city, mode: 'insensitive' as const } } : {}),
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.openToBeginners === undefined
         ? {}
         : { openToBeginners: filters.openToBeginners }),
-      ...(filters.q
-        ? { title: { contains: filters.q, mode: 'insensitive' as const } }
-        : {}),
+      ...(filters.q ? { title: { contains: filters.q, mode: 'insensitive' as const } } : {}),
     };
 
     const [castings, total] = await this.prisma.$transaction([
@@ -210,10 +204,7 @@ export class CastingsService {
     };
   }
 
-  async getForOrganization(
-    userId: string,
-    castingId: string,
-  ): Promise<OwnedCastingView> {
+  async getForOrganization(userId: string, castingId: string): Promise<OwnedCastingView> {
     const casting = await this.getOwnedCasting(userId, castingId);
     const full = await this.prisma.casting.findUnique({
       where: { id: casting.id },
@@ -342,6 +333,7 @@ export class CastingsService {
     if (existing.status !== CastingStatus.BROUILLON && existing.status !== CastingStatus.REFUSE) {
       throw new ForbiddenException('Cette annonce a déjà été soumise ou publiée.');
     }
+    await this.entitlements.assertCanActivateCasting(userId);
     this.assertValidDates(existing.applicationDeadline, existing.eventDate);
 
     const detection = this.inspectCasting(existing);
@@ -632,7 +624,9 @@ export class CastingsService {
     return value as Prisma.InputJsonValue;
   }
 
-  private toPublicView(casting: CastingWithOrganization & { _count?: { applications: number } }): PublicCastingView {
+  private toPublicView(
+    casting: CastingWithOrganization & { _count?: { applications: number } },
+  ): PublicCastingView {
     return {
       id: casting.id,
       title: casting.title,

@@ -80,6 +80,31 @@ export class DiscoveryService {
       })),
     );
 
+    await this.recordProfileViews(
+      profiles.map((profile) => profile.id),
+      organization.id,
+    );
+
     return { items, total, take: filters.take, skip: filters.skip };
+  }
+
+  /**
+   * Enregistre une vue par organisation et par jour. Une panne de statistiques
+   * ne doit jamais empêcher la découverte de fonctionner.
+   */
+  private async recordProfileViews(profileIds: string[], organizationId: string): Promise<void> {
+    if (profileIds.length === 0) {
+      return;
+    }
+    const now = new Date();
+    const viewedOn = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    try {
+      await this.prisma.profileView.createMany({
+        data: profileIds.map((profileId) => ({ profileId, organizationId, viewedOn })),
+        skipDuplicates: true,
+      });
+    } catch {
+      // Les statistiques sont best-effort : la recherche reste prioritaire.
+    }
   }
 }

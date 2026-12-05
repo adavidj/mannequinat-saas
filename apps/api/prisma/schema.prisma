@@ -58,8 +58,8 @@ enum VerificationStatus {
 
 enum SubscriptionPlan {
   MODEL_PREMIUM
-  AGENCY_STARTER
   AGENCY_PRO
+  AGENCY_BUSINESS
 }
 
 enum SubscriptionStatus {
@@ -161,6 +161,8 @@ enum NotificationType {
   ACCOUNT_REACTIVATED
   SUBSCRIPTION_ACTIVATED
   SUBSCRIPTION_CANCELED
+  SUBSCRIPTION_PAST_DUE
+  SUBSCRIPTION_EXPIRED
 }
 
 model User {
@@ -176,6 +178,8 @@ model User {
   /** Verrouillage progressif après échecs de connexion répétés. */
   failedLoginAttempts      Int       @default(0)
   lockedUntil              DateTime?
+  /** Accès gratuit au plan Business pendant le pilote (recruteurs sélectionnés). */
+  pilotBusinessGrantedAt   DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -218,9 +222,26 @@ model ModelProfile {
   conversations      Conversation[]
   organizationBlocks ProfileOrganizationBlock[]
   applications       Application[]
+  views              ProfileView[]
 
   @@index([level, visibility])
   @@index([city])
+}
+
+/** Une vue = un profil affiché à une organisation vérifiée, une fois par jour et par organisation. */
+model ProfileView {
+  id             String   @id @default(cuid())
+  profileId      String
+  organizationId String
+  viewedOn       DateTime @db.Date
+  createdAt      DateTime @default(now())
+
+  profile      ModelProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, organizationId, viewedOn])
+  @@index([profileId, viewedOn])
+  @@index([organizationId, viewedOn])
 }
 
 model Photo {
@@ -275,6 +296,7 @@ model Organization {
   conversations Conversation[]
   profileBlocks ProfileOrganizationBlock[]
   castings      Casting[]
+  profileViews  ProfileView[]
 
   @@index([type, verificationStatus])
   @@index([ownerId])
@@ -351,6 +373,7 @@ model Conversation {
 
   @@unique([organizationId, profileId])
   @@index([profileId])
+  @@index([organizationId, createdAt])
 }
 
 model ProfileOrganizationBlock {

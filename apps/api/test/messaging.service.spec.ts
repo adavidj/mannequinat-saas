@@ -43,17 +43,20 @@ function createService() {
   };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const notifications = { notify: vi.fn().mockResolvedValue(undefined) };
+  const entitlements = { assertCanContact: vi.fn().mockResolvedValue(undefined) };
   return {
     service: new MessagingService(
       prisma as never,
       organizations as never,
       audit as never,
       notifications as never,
+      entitlements as never,
     ),
     prisma,
     organizations,
     audit,
     notifications,
+    entitlements,
   };
 }
 
@@ -68,13 +71,13 @@ describe('MessagingService', () => {
     expect(prisma.modelProfile.findFirst).not.toHaveBeenCalled();
   });
 
-  it('enforces a daily quota before creating a new conversation', async () => {
-    const { service, prisma } = createService();
-    prisma.conversation.count.mockResolvedValue(10);
+  it('enforces the plan quota before creating a new conversation', async () => {
+    const { service, prisma, entitlements } = createService();
+    entitlements.assertCanContact.mockRejectedValue(new ForbiddenException('Quota atteint.'));
 
     await expect(
       service.createConversation('agency-1', { profileId: 'profile-1' }, {}),
-    ).rejects.toThrow('Quota quotidien de nouvelles conversations atteint.');
+    ).rejects.toThrow('Quota atteint.');
     expect(prisma.conversation.create).not.toHaveBeenCalled();
   });
 

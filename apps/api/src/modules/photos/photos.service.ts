@@ -7,6 +7,7 @@ import { AuditService } from '../../audit/audit.service';
 import { AppConfigService } from '../../config/app-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ObjectStorageService } from '../../storage/object-storage.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { hasApprovedGuidedPortfolio } from '../profiles/portfolio-requirements';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ModeratePhotoDto } from './dto/moderate-photo.dto';
@@ -56,6 +57,7 @@ export class PhotosService {
     private readonly config: AppConfigService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async uploadOwnedPhoto(
@@ -74,6 +76,8 @@ export class PhotosService {
     if (file.size > this.config.photoMaxBytes) {
       throw new BadRequestException('La photo dépasse la taille maximale autorisée.');
     }
+
+    await this.entitlements.assertCanUploadPhoto(userId, profile.id);
 
     const sourceMimeType = this.detectImageMimeType(file.buffer);
     if (!sourceMimeType || sourceMimeType !== file.mimetype) {

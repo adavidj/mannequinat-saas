@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { ArrowRightIcon, CheckIcon, SparkIcon } from '@/shared/components/icons';
 import { formatFcfa } from '@/shared/lib/labels';
-import { PLAN_AUDIENCES, PLAN_CATALOG, intervalUnit } from '@/shared/lib/plans';
+import { ORGANIZATION_OFFER, PLAN_AUDIENCES, PLAN_CATALOG, intervalUnit } from '@/shared/lib/plans';
 import type { BillingInterval } from '@/shared/types/api';
 
 type Audience = 'MODELE' | 'AGENCE';
@@ -98,8 +98,8 @@ export function PricingBoard() {
 
       <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
         <strong>Aucun paiement n’est ouvert.</strong> Les formules ci-dessous décrivent ce qui sera
-        inclus. Les éléments marqués « Bientôt » ne sont pas encore livrés : ne souscrivez rien avant
-        leur ouverture officielle.
+        inclus. Les éléments marqués « Bientôt » ne sont pas encore livrés : ne souscrivez rien
+        avant leur ouverture officielle.
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -244,7 +244,9 @@ export function PricingBoard() {
                       : 'text-ink-400 hover:text-gold-700'
                   }`}
                 >
-                  {plan.available ? 'Déjà membre ? Gérer mon abonnement' : 'Créer mon profil gratuit'}
+                  {plan.available
+                    ? 'Déjà membre ? Gérer mon abonnement'
+                    : 'Créer mon profil gratuit'}
                 </Link>
               </div>
             </article>
@@ -252,9 +254,43 @@ export function PricingBoard() {
         })}
       </div>
 
+      <article className="mt-6 flex flex-col gap-6 border border-ink-900/10 bg-white p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-gold-700">
+            Entreprise
+          </p>
+          <h3 className="mt-3 font-display text-3xl font-light tracking-tight">
+            {ORGANIZATION_OFFER.name}
+            <span className="ml-3 align-middle text-sm font-semibold uppercase tracking-widest text-ink-400">
+              {ORGANIZATION_OFFER.priceLabel}
+            </span>
+          </h3>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-ink-500">
+            {ORGANIZATION_OFFER.description}
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-600">
+            {ORGANIZATION_OFFER.features.map((feature) => (
+              <li key={feature} className="flex items-center gap-2">
+                <CheckIcon className="h-3.5 w-3.5 shrink-0 text-gold-600" />
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <a
+          href={`mailto:${ORGANIZATION_OFFER.contact}?subject=${encodeURIComponent(
+            'Offre Organisation ModelBénin',
+          )}`}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-ink-900/15 px-6 py-3.5 text-[11px] font-bold uppercase tracking-widest text-ink-800 transition-colors duration-300 hover:border-gold-500 hover:text-gold-700"
+        >
+          Demander un devis
+          <ArrowRightIcon className="h-3.5 w-3.5" />
+        </a>
+      </article>
+
       <p className="mt-8 text-center text-xs leading-6 text-ink-400">
-        Sans engagement. Les formules seront résiliables en un clic depuis votre espace, avec effet à
-        la fin de la période payée. Aucun moyen de paiement n’est demandé aujourd’hui.
+        Sans engagement. Les formules seront résiliables en un clic depuis votre espace, avec effet
+        à la fin de la période payée. Aucun moyen de paiement n’est demandé aujourd’hui.
       </p>
     </div>
   );

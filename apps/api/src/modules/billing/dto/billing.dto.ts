@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createCheckoutSchema = z.object({
-  plan: z.enum(['MODEL_PREMIUM', 'AGENCY_STARTER', 'AGENCY_PRO']),
+  plan: z.enum(['MODEL_PREMIUM', 'AGENCY_PRO', 'AGENCY_BUSINESS']),
   interval: z.enum(['MONTHLY', 'YEARLY']).default('MONTHLY'),
 });
 
