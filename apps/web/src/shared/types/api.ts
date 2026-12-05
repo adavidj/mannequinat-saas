@@ -41,13 +41,7 @@ export type AdminPhoto = OwnedPhotoWithUrl & {
 export type ReportStatus = 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
 
 export type ReportTargetType =
-  | 'USER'
-  | 'PROFILE'
-  | 'ORGANIZATION'
-  | 'CONVERSATION'
-  | 'MESSAGE'
-  | 'PHOTO'
-  | 'CASTING';
+  'USER' | 'PROFILE' | 'ORGANIZATION' | 'CONVERSATION' | 'MESSAGE' | 'PHOTO' | 'CASTING';
 
 export type AdminReport = {
   id: string;
@@ -63,7 +57,9 @@ export type AdminReport = {
 
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
 
-export type SubscriptionPlan = 'MODEL_PREMIUM' | 'AGENCY_STARTER' | 'AGENCY_PRO';
+export type SubscriptionPlan = 'MODEL_PREMIUM' | 'AGENCY_PRO' | 'AGENCY_BUSINESS';
+
+export type PlanCode = 'MODEL_FREE' | 'AGENCY_DISCOVERY' | SubscriptionPlan;
 
 export type BillingInterval = 'MONTHLY' | 'YEARLY';
 
@@ -73,15 +69,57 @@ export type PaymentProvider = 'SIMULATED' | 'FEDAPAY' | 'KKIAPAY';
 
 export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELED' | 'REFUNDED';
 
-export type BillingPlan = {
-  code: SubscriptionPlan;
+export type PlanEntitlements = {
+  maxPhotos: number | null;
+  maxActiveCastings: number | null;
+  monthlyContacts: number | null;
+  dailyContacts: number;
+  advancedFilters: boolean;
+  centralizedApplications: boolean;
+  favorites: boolean;
+  shortlists: boolean;
+  stats: boolean;
+};
+
+export type PlanFeature = {
+  label: string;
+  available: boolean;
+};
+
+export type PlanConfig = {
+  code: PlanCode;
+  subscriptionPlan: SubscriptionPlan | null;
   name: string;
   audience: 'MODELE' | 'AGENCE';
   tagline: string;
   description: string;
   prices: Record<BillingInterval, number | null>;
-  features: string[];
+  entitlements: PlanEntitlements;
+  features: PlanFeature[];
+  available: boolean;
   highlight?: boolean;
+};
+
+export type BillingPlan = PlanConfig;
+
+export type EntitlementsSummary = {
+  planCode: PlanCode;
+  planName: string;
+  audience: 'MODELE' | 'AGENCE';
+  source: 'SUBSCRIPTION' | 'PILOT' | 'FREE';
+  entitlements: PlanEntitlements;
+  usage: {
+    photos: number;
+    activeCastings: number;
+    monthlyContacts: number;
+  };
+};
+
+export type ProfileStats = {
+  totalViews: number;
+  viewsLast30Days: number;
+  organizations: number;
+  generatedAt: string;
 };
 
 export type SubscriptionView = {
@@ -117,6 +155,7 @@ export type BillingOverview = {
   simulation: boolean;
   provider: 'SIMULATED' | 'FEDAPAY';
   plans: BillingPlan[];
+  entitlements: EntitlementsSummary;
   subscription: SubscriptionView | null;
   payments: BillingPayment[];
   totalPayments: number;
@@ -390,25 +429,14 @@ export type CastingRemunerationType = 'REMUNEREE' | 'NON_REMUNEREE' | 'EN_NATURE
 export type CastingStatus = 'BROUILLON' | 'EN_VERIFICATION' | 'PUBLIE' | 'CLOS' | 'REFUSE';
 
 export type ApplicationStatus =
-  | 'ENVOYEE'
-  | 'VUE'
-  | 'PRESELECTIONNEE'
-  | 'RETENUE'
-  | 'DECLINEE'
-  | 'RETIREE';
+  'ENVOYEE' | 'VUE' | 'PRESELECTIONNEE' | 'RETENUE' | 'DECLINEE' | 'RETIREE';
 
 export type CastingAgeBand = '18-20' | '21-25' | '26-30' | '31-35' | '36+';
 
 export type CastingHeightBand = '<160' | '160-169' | '170-174' | '175-179' | '180+';
 
 export type CastingSpecialty =
-  | 'MODE_EDITORIAL'
-  | 'COMMERCIAL_PUBLICITE'
-  | 'BEAUTE'
-  | 'DEFILE'
-  | 'PHOTO'
-  | 'ECOMMERCE'
-  | 'VIDEO';
+  'MODE_EDITORIAL' | 'COMMERCIAL_PUBLICITE' | 'BEAUTE' | 'DEFILE' | 'PHOTO' | 'ECOMMERCE' | 'VIDEO';
 
 export type CastingCriteria = {
   city?: string;

@@ -41,6 +41,12 @@ import type {
 type FeedbackType = 'success' | 'error' | 'info';
 type Feedback = { type: FeedbackType; message: string } | null;
 
+const ENTITLEMENT_SOURCE_LABELS = {
+  SUBSCRIPTION: 'Formule active',
+  PILOT: 'Pilote Business offert',
+  FREE: 'Formule gratuite',
+} as const;
+
 function formatDate(value: string | null): string {
   if (!value) return '—';
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(value));
@@ -165,6 +171,30 @@ export function SubscriptionManager({
       );
     } catch (error) {
       setFeedback({ type: 'error', message: browserApiMessage(error) });
+      setBusy(null);
+    }
+  }
+
+  async function retryPayment() {
+    setBusy('retry');
+    setFeedback(null);
+    try {
+      const result = await browserApi<BillingCheckoutResult>('/billing/subscription/retry', {
+        method: 'POST',
+      });
+      if (result.checkout.mode === 'redirect' && result.checkout.checkoutUrl) {
+        window.location.assign(result.checkout.checkoutUrl);
+        return;
+      }
+      setPending(result);
+      setFeedback({
+        type: 'info',
+        message:
+          'Paiement de régularisation préparé. Confirmez-le ci-dessous pour conserver votre formule.',
+      });
+    } catch (error) {
+      setFeedback({ type: 'error', message: browserApiMessage(error) });
+    } finally {
       setBusy(null);
     }
   }
@@ -306,6 +336,16 @@ export function SubscriptionManager({
               <p className="text-[10px] uppercase tracking-widest text-ivory-100/40">
                 par {subscription.interval === 'YEARLY' ? 'an' : 'mois'}
               </p>
+              {subscription.status === 'PAST_DUE' || subscription.status === 'PENDING' ? (
+                <button
+                  type="button"
+                  onClick={() => void retryPayment()}
+                  disabled={busy !== null}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-600 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:bg-gold-700 disabled:opacity-50"
+                >
+                  {busy === 'retry' ? 'Préparation…' : 'Relancer le paiement'}
+                </button>
+              ) : null}
               {subscription.status === 'ACTIVE' || subscription.status === 'PAST_DUE' ? (
                 <button
                   type="button"
@@ -326,12 +366,67 @@ export function SubscriptionManager({
         </p>
       )}
 
+      <section className={cardClass}>
+        <div className="flex flex-col gap-3 border-b border-ink-900/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-gold-700">
+              Droits appliqués
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-light tracking-tight text-ink-950">
+              {overview.entitlements.planName}
+            </h2>
+          </div>
+          <span className={`${badgeClass} bg-ink-900/[0.06] text-ink-600 ring-ink-900/10`}>
+            {ENTITLEMENT_SOURCE_LABELS[overview.entitlements.source]}
+          </span>
+        </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {overview.entitlements.audience === 'MODELE' ? (
+            <UsageCard
+              label="Photos"
+              usage={overview.entitlements.usage.photos}
+              max={overview.entitlements.entitlements.maxPhotos}
+            />
+          ) : (
+            <>
+              <UsageCard
+                label="Castings actifs"
+                usage={overview.entitlements.usage.activeCastings}
+                max={overview.entitlements.entitlements.maxActiveCastings}
+              />
+              <UsageCard
+                label="Nouveaux contacts ce mois"
+                usage={overview.entitlements.usage.monthlyContacts}
+                max={overview.entitlements.entitlements.monthlyContacts}
+              />
+              <div className="rounded-xl border border-ink-900/10 bg-ivory-50 p-4">
+                <p className="text-[10px] uppercase tracking-widest text-ink-400">
+                  Plafond quotidien
+                </p>
+                <p className="mt-2 font-display text-2xl font-light text-ink-950">
+                  {overview.entitlements.entitlements.dailyContacts}
+                </p>
+                <p className="mt-2 text-[11px] leading-5 text-ink-500">
+                  nouvelles conversations maximum par jour, pour éviter le démarchage massif.
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+        {overview.entitlements.source === 'FREE' ? (
+          <p className="mt-5 text-xs leading-6 text-ink-500">
+            Ces droits sont ceux de la formule gratuite. Une formule supérieure les élargit
+            immédiatement après confirmation du paiement.
+          </p>
+        ) : null}
+      </section>
+
       {pending ? (
         <section className="rounded-2xl border border-gold-500/40 bg-gold-100/60 p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-gold-700">
-                Paiement simulé en attente
+                Paiement en attente
               </p>
               <p className="mt-2 font-display text-2xl font-light text-ink-950">
                 {pending.payment.description ?? 'Abonnement ModelBénin'} —{' '}
@@ -450,6 +545,11 @@ export function SubscriptionManager({
                     <SparkIcon className="h-3 w-3" /> Recommandé
                   </span>
                 ) : null}
+                {!plan.available ? (
+                  <span className="inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest text-ink-400">
+                    Bientôt — non facturé
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -466,7 +566,13 @@ export function SubscriptionManager({
           <button
             type="button"
             onClick={() => void startCheckout()}
-            disabled={busy !== null || billingDisabled || !currentPlan || currentPrice === null}
+            disabled={
+              busy !== null ||
+              billingDisabled ||
+              !currentPlan ||
+              currentPrice === null ||
+              (overview.mode === 'live' && currentPlan.available === false)
+            }
             className={primaryButtonClass}
           >
             <CreditCardIcon className="h-4 w-4" />
@@ -529,6 +635,34 @@ export function SubscriptionManager({
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function UsageCard({ label, usage, max }: { label: string; usage: number; max: number | null }) {
+  const unlimited = max === null;
+  const included = max === null || max > 0;
+  const ratio = max && max > 0 ? Math.min(100, Math.round((usage / max) * 100)) : 0;
+  return (
+    <div className="rounded-xl border border-ink-900/10 bg-ivory-50 p-4">
+      <p className="text-[10px] uppercase tracking-widest text-ink-400">{label}</p>
+      <p className="mt-2 font-display text-2xl font-light text-ink-950">
+        {included ? (unlimited ? `${usage} · illimité` : `${usage} / ${max}`) : 'Non inclus'}
+      </p>
+      {included && max !== null ? (
+        <div
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink-900/10"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-valuenow={Math.min(usage, max)}
+        >
+          <div
+            className={`h-full rounded-full ${ratio >= 100 ? 'bg-red-500' : 'bg-gold-600'}`}
+            style={{ width: `${ratio}%` }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

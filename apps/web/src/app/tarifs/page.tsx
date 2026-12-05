@@ -44,7 +44,7 @@ const PRINCIPES = [
 
 const INCLUS = [
   'Un profil gratuit et complet dès l’inscription',
-  'Trois photos guidées modérées par un humain',
+  'Cinq photos guidées modérées par un humain',
   'Une messagerie tracée et blocable',
   'La découverte réservée aux agences vérifiées',
   'Des notifications in-app et par e-mail',
@@ -69,9 +69,8 @@ export default function PricingPage() {
           }
           intro={
             <p>
-              Des formules lisibles, en francs CFA, sans engagement. Rien n’est encore payable :
-              les avantages payants seront ouverts quand ils seront réellement livrés — jamais
-              avant.
+              Des formules lisibles, en francs CFA, sans engagement. Rien n’est encore payable : les
+              avantages payants seront ouverts quand ils seront réellement livrés — jamais avant.
             </p>
           }
           image="/editorial/editorial-2.jpg"

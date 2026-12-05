@@ -11,6 +11,7 @@ import { AuditService } from '../../audit/audit.service';
 import { FieldEncryptionService } from '../../common/crypto/field-encryption.service';
 import { calculateAge } from '../../common/utils/age';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { CreateProfileDto, UpdateProfileDto } from './dto/profile.dto';
 import { hasApprovedGuidedPortfolio } from './portfolio-requirements';
 
@@ -42,6 +43,7 @@ export class ProfilesService {
     private readonly prisma: PrismaService,
     private readonly encryption: FieldEncryptionService,
     private readonly audit: AuditService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async createOwnedProfile(
@@ -97,6 +99,45 @@ export class ProfilesService {
       throw new NotFoundException('Profil modèle introuvable.');
     }
     return this.toOwnerProfile(profile);
+  }
+
+  async stats(userId: string): Promise<{
+    totalViews: number;
+    viewsLast30Days: number;
+    organizations: number;
+    generatedAt: string;
+  }> {
+    await this.entitlements.assertCanViewStats(userId);
+    const profile = await this.prisma.modelProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!profile) {
+      throw new NotFoundException('Profil modèle introuvable.');
+    }
+
+    const since = new Date();
+    since.setDate(since.getDate() - 30);
+    since.setHours(0, 0, 0, 0);
+
+    const [totalViews, viewsLast30Days, organizations] = await this.prisma.$transaction([
+      this.prisma.profileView.count({ where: { profileId: profile.id } }),
+      this.prisma.profileView.count({
+        where: { profileId: profile.id, viewedOn: { gte: since } },
+      }),
+      this.prisma.profileView.findMany({
+        where: { profileId: profile.id },
+        distinct: ['organizationId'],
+        select: { organizationId: true },
+      }),
+    ]);
+
+    return {
+      totalViews,
+      viewsLast30Days,
+      organizations: organizations.length,
+      generatedAt: new Date().toISOString(),
+    };
   }
 
   async updateOwnedProfile(

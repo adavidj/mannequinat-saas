@@ -4,6 +4,7 @@ import { AuditModule } from '../../audit/audit.module';
 import { ConfigModule } from '../../config/config.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { ObjectStorageService } from '../../storage/object-storage.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { AdminCastingsController } from './admin-castings.controller';
 import { ApplicationsController } from './applications.controller';
@@ -13,7 +14,7 @@ import { CastingsService } from './castings.service';
 import { RecruiterCastingsController } from './recruiter-castings.controller';
 
 @Module({
-  imports: [AuditModule, ConfigModule, PrismaModule, OrganizationsModule],
+  imports: [AuditModule, ConfigModule, PrismaModule, OrganizationsModule, EntitlementsModule],
   controllers: [
     CastingsController,
     ApplicationsController,

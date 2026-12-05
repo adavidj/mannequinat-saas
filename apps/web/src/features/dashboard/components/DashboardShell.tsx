@@ -36,6 +36,7 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 const ICONS: Record<string, IconComponent> = {
   '/dashboard': HomeIcon,
   '/dashboard/profil': UserIcon,
+  '/dashboard/profil/statistiques': SparkIcon,
   '/dashboard/photos': CameraIcon,
   '/dashboard/experiences': SparkIcon,
   '/dashboard/messages': MessageIcon,
@@ -68,6 +69,7 @@ function navItemsForRole(role: SessionUser['role']): NavItem[] {
     return [
       ...common,
       { href: '/dashboard/profil', label: 'Mon profil' },
+      { href: '/dashboard/profil/statistiques', label: 'Statistiques' },
       { href: '/dashboard/photos', label: 'Mes photos' },
       { href: '/dashboard/experiences', label: 'Mes expériences' },
       { href: '/dashboard/castings', label: 'Castings' },

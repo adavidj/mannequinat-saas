@@ -57,6 +57,7 @@ function createService() {
   const config = { photoMaxBytes: 5 * 1024 * 1024 };
   const audit = { log: vi.fn().mockResolvedValue(undefined) };
   const notifications = { notify: vi.fn().mockResolvedValue(undefined) };
+  const entitlements = { assertCanUploadPhoto: vi.fn().mockResolvedValue(undefined) };
 
   return {
     service: new PhotosService(
@@ -65,11 +66,13 @@ function createService() {
       config as never,
       audit as never,
       notifications as never,
+      entitlements as never,
     ),
     prisma,
     storage,
     audit,
     notifications,
+    entitlements,
   };
 }
 

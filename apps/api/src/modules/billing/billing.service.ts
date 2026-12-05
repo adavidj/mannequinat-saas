@@ -20,6 +20,11 @@ import {
 
 import { AppConfigService, type BillingMode } from '../../config/app-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  EntitlementsService,
+  GRACE_PERIOD_DAYS,
+  type EntitlementsSummary,
+} from '../entitlements/entitlements.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { BillingPlan, findPlan, plansForAudience } from './billing.catalog';
 import { BillingGateway, GatewayCheckout } from './billing.gateway';
@@ -83,6 +88,7 @@ export type BillingOverview = {
   simulation: boolean;
   provider: 'SIMULATED' | 'FEDAPAY';
   plans: BillingPlan[];
+  entitlements: EntitlementsSummary;
   subscription: SubscriptionView | null;
   payments: PaymentView[];
   totalPayments: number;
@@ -124,6 +130,7 @@ export class BillingService {
     private readonly config: AppConfigService,
     private readonly gateway: BillingGateway,
     private readonly notifications: NotificationsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async overview(
@@ -138,10 +145,10 @@ export class BillingService {
       throw new NotFoundException('Compte introuvable.');
     }
 
-    await this.expireOutdated(userId);
+    await this.processRenewals(userId);
     const audience = audienceForRole(user.role);
 
-    const [subscription, payments, totalPayments] = await this.prisma.$transaction([
+    const [subscription, payments, totalPayments, entitlements] = await Promise.all([
       this.prisma.subscription.findFirst({
         where: { userId, status: { not: SubscriptionStatus.EXPIRED } },
         orderBy: { createdAt: 'desc' },
@@ -153,6 +160,7 @@ export class BillingService {
         skip: options.skip ?? 0,
       }),
       this.prisma.payment.count({ where: { userId } }),
+      this.entitlements.summary(userId),
     ]);
 
     const mode = this.config.billingMode;
@@ -161,7 +169,10 @@ export class BillingService {
       mode,
       simulation: mode === 'simulation',
       provider: mode === 'live' ? 'FEDAPAY' : 'SIMULATED',
-      plans: audience ? plansForAudience(audience) : [],
+      plans: audience
+        ? plansForAudience(audience).filter((plan) => plan.subscriptionPlan !== null)
+        : [],
+      entitlements,
       subscription: subscription ? this.toSubscriptionView(subscription) : null,
       payments: payments.map((payment) => this.toPaymentView(payment)),
       totalPayments,
@@ -186,8 +197,14 @@ export class BillingService {
     }
 
     const plan = findPlan(dto.plan as SubscriptionPlan);
-    if (!plan) {
-      throw new BadRequestException('Formule inconnue.');
+    if (!plan || !plan.subscriptionPlan) {
+      throw new BadRequestException('Formule inconnue ou gratuite.');
+    }
+    const subscriptionPlan = plan.subscriptionPlan as SubscriptionPlan;
+    if (this.config.billingMode === 'live' && !plan.available) {
+      throw new ServiceUnavailableException(
+        'Cette formule n’est pas encore ouverte à la vente : certaines contreparties sont en préparation.',
+      );
     }
     const audience = audienceForRole(user.role);
     if (!audience) {
@@ -201,7 +218,7 @@ export class BillingService {
 
     const interval = dto.interval as BillingInterval;
     const price = plan.prices[interval];
-    if (price === null) {
+    if (price === null || price <= 0) {
       throw new BadRequestException('Cette formule n’est pas proposée à ce rythme de paiement.');
     }
 
@@ -225,64 +242,71 @@ export class BillingService {
       (await this.prisma.subscription.create({
         data: {
           userId,
-          plan: plan.code,
+          plan: subscriptionPlan,
           interval,
           status: SubscriptionStatus.PENDING,
         },
       }));
 
-    const reference = `MBP-${randomUUID()}`;
-    const year = new Date().getUTCFullYear();
-    const invoiceNumber = `MB-${year}-${randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-    const description = `${plan.name} — abonnement ${INTERVAL_LABELS[interval].toLowerCase()}`;
+    return this.launchPayment(user.id, user.email, subscription.id, plan, interval, price);
+  }
 
-    const payment = await this.prisma.payment.create({
-      data: {
-        userId,
-        subscriptionId: subscription.id,
-        amountFcfa: price,
-        provider:
-          this.config.billingMode === 'live'
-            ? PaymentProvider.FEDAPAY
-            : PaymentProvider.SIMULATED,
-        providerReference: reference,
-        status: PaymentStatus.PENDING,
-        idempotencyKey: `checkout:${reference}`,
-        plan: plan.code,
-        interval,
-        description,
-        invoiceNumber,
-      },
+  /** Relance le paiement d'un abonnement en attente ou en impayé. */
+  async retryPayment(userId: string): Promise<CheckoutResult> {
+    if (this.config.billingMode === 'disabled') {
+      throw new ServiceUnavailableException(
+        'Les paiements sont temporairement désactivés. Réessayez plus tard.',
+      );
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, status: true },
     });
-
-    let checkout: GatewayCheckout;
-    try {
-      checkout = await this.gateway.createCheckout({
-        paymentId: payment.id,
-        reference,
-        amountFcfa: price,
-        description,
-        customerEmail: user.email,
-        planCode: plan.code,
-        interval,
-      });
-    } catch (error: unknown) {
-      await this.prisma.payment.updateMany({
-        where: { id: payment.id, status: PaymentStatus.PENDING },
-        data: { status: PaymentStatus.FAILED },
-      });
-      throw error;
+    if (!user) {
+      throw new NotFoundException('Compte introuvable.');
+    }
+    if (user.status !== 'ACTIVE') {
+      throw new ForbiddenException('Ce compte ne peut pas relancer un paiement.');
     }
 
-    const updated =
-      checkout.provider === payment.provider
-        ? payment
-        : await this.prisma.payment.update({
-            where: { id: payment.id },
-            data: { provider: checkout.provider },
-          });
+    await this.processRenewals(userId);
+    const subscription = await this.prisma.subscription.findFirst({
+      where: {
+        userId,
+        status: { in: [SubscriptionStatus.PENDING, SubscriptionStatus.PAST_DUE] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!subscription) {
+      throw new NotFoundException('Aucun paiement en attente ou en retard à relancer.');
+    }
 
-    return { payment: this.toPaymentView(updated), checkout };
+    const plan = findPlan(subscription.plan);
+    const price = plan ? plan.prices[subscription.interval] : null;
+    if (!plan || !plan.subscriptionPlan || price === null || price <= 0) {
+      throw new BadRequestException('Cette formule ne peut pas être relancée.');
+    }
+    if (this.config.billingMode === 'live' && !plan.available) {
+      throw new ServiceUnavailableException(
+        'Cette formule n’est pas encore ouverte à la vente : certaines contreparties sont en préparation.',
+      );
+    }
+
+    // Une relance remplace les tentatives encore en attente : une seule
+    // transaction peut être payée à la fois.
+    await this.prisma.payment.updateMany({
+      where: { subscriptionId: subscription.id, status: PaymentStatus.PENDING },
+      data: { status: PaymentStatus.CANCELED },
+    });
+
+    return this.launchPayment(
+      user.id,
+      user.email,
+      subscription.id,
+      plan,
+      subscription.interval,
+      price,
+    );
   }
 
   /** Confirmation d'un paiement simulé, réservée au développement. */
@@ -413,7 +437,7 @@ export class BillingService {
     }
     const payment = await this.prisma.payment.findUnique({
       where: { providerReference: reference },
-      select: { id: true, provider: true, status: true },
+      select: { id: true, userId: true, subscriptionId: true, provider: true, status: true },
     });
     if (!payment || payment.provider !== PaymentProvider.FEDAPAY) {
       return { ok: true, processed: false, reason: 'paiement inconnu' };
@@ -431,9 +455,43 @@ export class BillingService {
           status: status === 'failed' ? PaymentStatus.FAILED : PaymentStatus.CANCELED,
         },
       });
+      if (updated.count > 0 && status === 'failed' && payment.subscriptionId) {
+        await this.markSubscriptionPastDue(payment.subscriptionId, payment.userId);
+      }
       return { ok: true, processed: updated.count > 0 };
     }
     return { ok: true, processed: false, reason: 'statut non terminal' };
+  }
+
+  private async markSubscriptionPastDue(subscriptionId: string, userId: string): Promise<void> {
+    const now = new Date();
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+      select: { id: true, status: true, plan: true, renewAt: true },
+    });
+    if (!subscription || subscription.status !== SubscriptionStatus.ACTIVE) {
+      return;
+    }
+    const graceBase =
+      subscription.renewAt && subscription.renewAt.getTime() > now.getTime()
+        ? subscription.renewAt
+        : now;
+    const endsAt = new Date(graceBase.getTime() + GRACE_PERIOD_DAYS * DAY_MS);
+    const updated = await this.prisma.subscription.updateMany({
+      where: { id: subscription.id, status: SubscriptionStatus.ACTIVE },
+      data: { status: SubscriptionStatus.PAST_DUE, endsAt },
+    });
+    if (updated.count === 0) {
+      return;
+    }
+    const plan = findPlan(subscription.plan);
+    await this.notifications.notify({
+      userId,
+      type: 'SUBSCRIPTION_PAST_DUE',
+      title: 'Paiement de votre abonnement en retard',
+      body: `Le renouvellement de ${plan?.name ?? 'votre abonnement'} n’a pas abouti. Vos droits restent actifs jusqu’au ${friendlyDate(endsAt)}. Relancez le paiement depuis votre espace.`,
+      link: '/dashboard/abonnement',
+    });
   }
 
   private async markSucceeded(
@@ -519,23 +577,143 @@ export class BillingService {
     return { activated, alreadyProcessed: false };
   }
 
-  private async expireOutdated(userId: string): Promise<void> {
-    const now = new Date();
-    await this.prisma.subscription.updateMany({
-      where: {
+  private async launchPayment(
+    userId: string,
+    email: string,
+    subscriptionId: string,
+    plan: BillingPlan,
+    interval: BillingInterval,
+    price: number,
+  ): Promise<CheckoutResult> {
+    const reference = `MBP-${randomUUID()}`;
+    const year = new Date().getUTCFullYear();
+    const invoiceNumber = `MB-${year}-${randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+    const description = `${plan.name} — abonnement ${INTERVAL_LABELS[interval].toLowerCase()}`;
+
+    const payment = await this.prisma.payment.create({
+      data: {
         userId,
-        status: SubscriptionStatus.ACTIVE,
-        renewAt: { lt: now },
+        subscriptionId,
+        amountFcfa: price,
+        provider:
+          this.config.billingMode === 'live' ? PaymentProvider.FEDAPAY : PaymentProvider.SIMULATED,
+        providerReference: reference,
+        status: PaymentStatus.PENDING,
+        idempotencyKey: `checkout:${reference}`,
+        plan: plan.subscriptionPlan,
+        interval,
+        description,
+        invoiceNumber,
       },
-      data: { status: SubscriptionStatus.EXPIRED },
     });
-    await this.prisma.subscription.updateMany({
+
+    let checkout: GatewayCheckout;
+    try {
+      checkout = await this.gateway.createCheckout({
+        paymentId: payment.id,
+        reference,
+        amountFcfa: price,
+        description,
+        customerEmail: email,
+        planCode: plan.subscriptionPlan ?? plan.code,
+        interval,
+      });
+    } catch (error: unknown) {
+      await this.prisma.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.FAILED },
+      });
+      throw error;
+    }
+
+    const updated =
+      checkout.provider === payment.provider
+        ? payment
+        : await this.prisma.payment.update({
+            where: { id: payment.id },
+            data: { provider: checkout.provider },
+          });
+
+    return { payment: this.toPaymentView(updated), checkout };
+  }
+
+  /**
+   * Fait avancer les abonnements dans le temps : ACTIVE échu passe en PAST_DUE
+   * avec sept jours de grâce, puis tout abonnement dont la période est finie
+   * repasse en EXPIRED (donc en formule gratuite). Chaque transition est
+   * notifiée une seule fois.
+   */
+  private async processRenewals(userId: string): Promise<void> {
+    const now = new Date();
+    const graceMs = GRACE_PERIOD_DAYS * DAY_MS;
+    const subscriptions = await this.prisma.subscription.findMany({
       where: {
         userId,
-        status: SubscriptionStatus.CANCELED,
-        endsAt: { lt: now },
+        status: {
+          in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE, SubscriptionStatus.CANCELED],
+        },
       },
-      data: { status: SubscriptionStatus.EXPIRED },
+      select: { id: true, status: true, plan: true, renewAt: true, endsAt: true },
+    });
+
+    for (const subscription of subscriptions) {
+      if (subscription.status === SubscriptionStatus.ACTIVE) {
+        if (!subscription.renewAt || subscription.renewAt.getTime() >= now.getTime()) {
+          continue;
+        }
+        const graceEndsAt = new Date(subscription.renewAt.getTime() + graceMs);
+        if (graceEndsAt.getTime() <= now.getTime()) {
+          await this.expireSubscription(userId, subscription, graceEndsAt, true);
+          continue;
+        }
+        const updated = await this.prisma.subscription.updateMany({
+          where: { id: subscription.id, status: SubscriptionStatus.ACTIVE },
+          data: { status: SubscriptionStatus.PAST_DUE, endsAt: graceEndsAt },
+        });
+        if (updated.count > 0) {
+          const plan = findPlan(subscription.plan);
+          await this.notifications.notify({
+            userId,
+            type: 'SUBSCRIPTION_PAST_DUE',
+            title: 'Paiement de votre abonnement en retard',
+            body: `Le renouvellement de ${plan?.name ?? 'votre abonnement'} n’a pas été confirmé. Vos droits restent actifs jusqu’au ${friendlyDate(graceEndsAt)}. Relancez le paiement depuis votre espace.`,
+            link: '/dashboard/abonnement',
+          });
+        }
+        continue;
+      }
+
+      if (subscription.endsAt && subscription.endsAt.getTime() <= now.getTime()) {
+        await this.expireSubscription(
+          userId,
+          subscription,
+          subscription.endsAt,
+          subscription.status !== SubscriptionStatus.CANCELED,
+        );
+      }
+    }
+  }
+
+  private async expireSubscription(
+    userId: string,
+    subscription: { id: string; status: SubscriptionStatus; plan: SubscriptionPlan },
+    endsAt: Date,
+    notify: boolean,
+  ): Promise<void> {
+    const updated = await this.prisma.subscription.updateMany({
+      where: { id: subscription.id, status: subscription.status },
+      data: { status: SubscriptionStatus.EXPIRED, endsAt },
+    });
+    if (updated.count === 0 || !notify) {
+      return;
+    }
+    const plan = findPlan(subscription.plan);
+    await this.notifications.notify({
+      userId,
+      type: 'SUBSCRIPTION_EXPIRED',
+      title: 'Abonnement terminé',
+      body: `${plan?.name ?? 'Votre abonnement'} est arrivé à échéance. Votre compte repasse en formule gratuite, sans perte de contenu.`,
+      link: '/dashboard/abonnement',
     });
   }
 

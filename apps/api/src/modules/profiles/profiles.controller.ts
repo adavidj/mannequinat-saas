@@ -36,6 +36,11 @@ export class ProfilesController {
     return this.profiles.getOwnedProfile(user.id);
   }
 
+  @Get('stats')
+  async stats(@CurrentUser() user: AuthenticatedUser) {
+    return this.profiles.stats(user.id);
+  }
+
   @Patch()
   async update(
     @CurrentUser() user: AuthenticatedUser,

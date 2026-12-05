@@ -107,6 +107,7 @@ function createService(
     },
     subscription: {
       findFirst: vi.fn(async () => subscription),
+      findMany: vi.fn(async () => (subscription ? [subscription] : [])),
       findUnique: vi.fn(async () => subscription),
       create: vi.fn(async ({ data }: { data: Partial<SubscriptionState> }) => {
         subscription = baseSubscription({
@@ -121,7 +122,30 @@ function createService(
         subscription = { ...(subscription ?? baseSubscription()), ...data };
         return subscription;
       }),
-      updateMany: vi.fn(async () => ({ count: 0 })),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Partial<SubscriptionState>;
+        }) => {
+          if (!subscription) {
+            return { count: 0 };
+          }
+          if (where.id && where.id !== subscription.id) {
+            return { count: 0 };
+          }
+          if (typeof where.status === 'string' && where.status !== subscription.status) {
+            return { count: 0 };
+          }
+          if (where.userId && where.userId !== subscription.userId) {
+            return { count: 0 };
+          }
+          subscription = { ...subscription, ...data };
+          return { count: 1 };
+        },
+      ),
     },
     payment: {
       create: vi.fn(async ({ data }: { data: Partial<PaymentState> }) => {
@@ -180,6 +204,26 @@ function createService(
     extractStatus: vi.fn(() => 'succeeded' as const),
   };
   const notifications = { notify: vi.fn(async () => undefined) };
+  const entitlements = {
+    summary: vi.fn(async () => ({
+      planCode: 'MODEL_FREE',
+      planName: 'Modèle Gratuit',
+      audience: 'MODELE',
+      source: 'FREE',
+      entitlements: {
+        maxPhotos: 5,
+        maxActiveCastings: 0,
+        monthlyContacts: null,
+        dailyContacts: 0,
+        advancedFilters: false,
+        centralizedApplications: false,
+        favorites: false,
+        shortlists: false,
+        stats: false,
+      },
+      usage: { photos: 0, activeCastings: 0, monthlyContacts: 0 },
+    })),
+  };
 
   return {
     service: new BillingService(
@@ -187,10 +231,12 @@ function createService(
       config as never,
       gateway as never,
       notifications as never,
+      entitlements as never,
     ),
     prisma,
     gateway,
     notifications,
+    entitlements,
     getUser: () => user,
     getSubscription: () => subscription,
     setSubscription: (value: SubscriptionState | null) => {
@@ -243,7 +289,7 @@ describe('BillingService', () => {
       interval: BillingInterval.MONTHLY,
     });
     expect(agency.prisma.payment.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ amountFcfa: 40000 }),
+      data: expect.objectContaining({ amountFcfa: 5000 }),
     });
   });
 
@@ -271,7 +317,7 @@ describe('BillingService', () => {
 
     await expect(
       agency.service.checkout('user-1', {
-        plan: SubscriptionPlan.AGENCY_STARTER,
+        plan: SubscriptionPlan.AGENCY_PRO,
         interval: BillingInterval.YEARLY,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -412,23 +458,100 @@ describe('BillingService', () => {
     await expect(service.invoice('user-2', 'payment-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('présente le catalogue correspondant au rôle, puis expire les périodes passées', async () => {
-    const { service, prisma } = createService();
+  it('présente le catalogue payant correspondant au rôle et les droits effectifs', async () => {
+    const { service, prisma, entitlements } = createService();
 
     const overview = await service.overview('user-1', { take: 50 });
 
     expect(overview.plans.map((plan) => plan.code)).toEqual([SubscriptionPlan.MODEL_PREMIUM]);
+    expect(overview.entitlements.planCode).toBe('MODEL_FREE');
     expect(overview.mode).toBe('simulation');
     expect(overview.simulation).toBe(true);
     expect(overview.provider).toBe('SIMULATED');
-    expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
-      where: {
-        userId: 'user-1',
+    expect(prisma.subscription.findMany).toHaveBeenCalled();
+    expect(entitlements.summary).toHaveBeenCalledWith('user-1');
+  });
+
+  it('passe un abonnement échu en impayé pendant la période de grâce', async () => {
+    const { service, notifications, setSubscription, getSubscription } = createService();
+    setSubscription(
+      baseSubscription({
         status: SubscriptionStatus.ACTIVE,
-        renewAt: { lt: expect.any(Date) },
-      },
-      data: { status: SubscriptionStatus.EXPIRED },
+        startsAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
+        renewAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      }),
+    );
+
+    await service.overview('user-1');
+
+    expect(getSubscription()?.status).toBe(SubscriptionStatus.PAST_DUE);
+    expect(getSubscription()?.endsAt).toBeInstanceOf(Date);
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SUBSCRIPTION_PAST_DUE' }),
+    );
+  });
+
+  it('repasse en formule gratuite après la fin de la grâce', async () => {
+    const { service, notifications, setSubscription, getSubscription } = createService();
+    setSubscription(
+      baseSubscription({
+        status: SubscriptionStatus.PAST_DUE,
+        endsAt: new Date(Date.now() - 60 * 1000),
+      }),
+    );
+
+    await service.overview('user-1');
+
+    expect(getSubscription()?.status).toBe(SubscriptionStatus.EXPIRED);
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SUBSCRIPTION_EXPIRED' }),
+    );
+  });
+
+  it('relance un impayé en créant un nouveau paiement', async () => {
+    const { service, prisma, gateway, setSubscription, getSubscription } = createService();
+    setSubscription(
+      baseSubscription({
+        status: SubscriptionStatus.PAST_DUE,
+        renewAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        endsAt: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+      }),
+    );
+
+    const result = await service.retryPayment('user-1');
+
+    expect(prisma.payment.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        amountFcfa: 2000,
+        subscriptionId: getSubscription()?.id,
+        status: PaymentStatus.PENDING,
+      }),
     });
+    expect(gateway.createCheckout).toHaveBeenCalled();
+    expect(result.payment.amountFcfa).toBe(2000);
+  });
+
+  it('passe un abonnement actif en impayé quand le webhook signale un échec', async () => {
+    const { service, gateway, notifications, setPayment, setSubscription, getSubscription } =
+      createService();
+    gateway.extractStatus.mockReturnValue('failed');
+    setPayment(basePayment({ provider: PaymentProvider.FEDAPAY }));
+    setSubscription(
+      baseSubscription({
+        status: SubscriptionStatus.ACTIVE,
+        renewAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      }),
+    );
+
+    const result = await service.handleWebhook('fedapay', '{}', 'sha256=ok', {
+      name: 'transaction.declined',
+    });
+
+    expect(result).toEqual({ ok: true, processed: true });
+    expect(getSubscription()?.status).toBe(SubscriptionStatus.PAST_DUE);
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SUBSCRIPTION_PAST_DUE' }),
+    );
   });
 
   it('refuse tout paiement lorsque la facturation est désactivée', async () => {
