@@ -107,8 +107,7 @@ export default function PricingPage() {
               <Reveal delay={160}>
                 <p className="mt-6 text-sm leading-7 text-ink-600">
                   Chaque formule commencera par le profil gratuit actuel. Les avantages payants
-                  seront ajoutés au fur et à mesure de leur livraison, et signalés « bientôt » tant
-                  qu’ils ne sont pas disponibles.
+                  sont désormais livrés ; l’ouverture des paiements reste une décision séparée.
                 </p>
               </Reveal>
             </div>

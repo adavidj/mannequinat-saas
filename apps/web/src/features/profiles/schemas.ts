@@ -1,7 +1,24 @@
 import { z } from 'zod';
 
 import { isAtLeast18 } from '@/shared/lib/age';
-import type { ModelProfile } from '@/shared/types/api';
+import type { ModelProfile, ProfileExternalLinks, ProfileSpecialty } from '@/shared/types/api';
+
+export const PROFILE_SPECIALTY_VALUES = [
+  'MODE_EDITORIAL',
+  'COMMERCIAL_PUBLICITE',
+  'BEAUTE',
+  'DEFILE',
+  'PHOTO',
+  'ECOMMERCE',
+  'VIDEO',
+] as const satisfies readonly ProfileSpecialty[];
+
+export const PROFILE_AVAILABILITY_VALUES = [
+  'IMMEDIATE',
+  'TWO_WEEKS',
+  'ONE_MONTH',
+  'ON_REQUEST',
+] as const;
 
 const optionalMeasurement = z
   .string()
@@ -10,6 +27,15 @@ const optionalMeasurement = z
     (value) =>
       value === '' || (/^\d{1,3}$/.test(value) && Number(value) >= 1 && Number(value) <= 300),
     'Valeur attendue entre 1 et 300.',
+  );
+
+const optionalExternalUrl = z
+  .string()
+  .trim()
+  .max(300, '300 caractères maximum.')
+  .refine(
+    (value) => value === '' || /^https?:\/\/\S+$/i.test(value),
+    'Le lien doit commencer par http:// ou https://.',
   );
 
 const birthDateSchema = z
@@ -37,6 +63,11 @@ export const profileFormSchema = z.object({
   shoeSize: optionalMeasurement,
   bio: z.string().trim().max(2_000, '2 000 caractères maximum.'),
   visibility: z.enum(['PRIVATE', 'VERIFIED_AGENCIES', 'PUBLIC']),
+  specialties: z.array(z.enum(PROFILE_SPECIALTY_VALUES)),
+  availability: z.union([z.literal(''), z.enum(PROFILE_AVAILABILITY_VALUES)]),
+  instagram: optionalExternalUrl,
+  tiktok: optionalExternalUrl,
+  website: optionalExternalUrl,
 });
 
 export type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -55,6 +86,11 @@ export function profileToFormValues(profile: ModelProfile | null): ProfileFormVa
     shoeSize: profile?.shoeSize?.toString() ?? '',
     bio: profile?.bio ?? '',
     visibility: profile?.visibility ?? 'PRIVATE',
+    specialties: profile?.specialties ?? [],
+    availability: profile?.availability ?? '',
+    instagram: profile?.externalLinks?.instagram ?? '',
+    tiktok: profile?.externalLinks?.tiktok ?? '',
+    website: profile?.externalLinks?.website ?? '',
   };
 }
 
@@ -65,7 +101,18 @@ export function formValuesToPayload(values: ProfileFormValues): Record<string, u
     city: values.city,
     visibility: values.visibility,
     bio: values.bio.trim(),
+    specialties: values.specialties,
+    availability: values.availability === '' ? null : values.availability,
   };
+
+  const externalLinks: ProfileExternalLinks = {};
+  for (const key of ['instagram', 'tiktok', 'website'] as const) {
+    const value = values[key].trim();
+    if (value !== '') {
+      externalLinks[key] = value;
+    }
+  }
+  payload.externalLinks = externalLinks;
 
   for (const key of MEASUREMENT_KEYS) {
     const raw = values[key];

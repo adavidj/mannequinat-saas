@@ -243,6 +243,33 @@ export class EntitlementsService {
     }
   }
 
+  async assertCanUseAdvancedFilters(userId: string): Promise<void> {
+    const { entitlements } = await this.resolve(userId);
+    if (!entitlements.advancedFilters) {
+      throw new ForbiddenException(
+        'Les filtres avancés (âge, taille, spécialité, disponibilité) sont inclus dans la formule Recruteur Business.',
+      );
+    }
+  }
+
+  async assertCanManageFavorites(userId: string): Promise<void> {
+    const { entitlements } = await this.resolve(userId);
+    if (!entitlements.favorites) {
+      throw new ForbiddenException(
+        'Les favoris sont inclus dans les formules Recruteur Pro et Business.',
+      );
+    }
+  }
+
+  async assertCanManageShortlists(userId: string): Promise<void> {
+    const { entitlements } = await this.resolve(userId);
+    if (!entitlements.shortlists) {
+      throw new ForbiddenException(
+        'Les shortlists sont incluses dans la formule Recruteur Business.',
+      );
+    }
+  }
+
   /**
    * Un abonnement ACTIVE non renouvelé reste actif pendant la grâce ; un
    * abonnement PAST_DUE ou CANCELED reste actif jusqu'à `endsAt`.

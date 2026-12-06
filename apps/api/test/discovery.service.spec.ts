@@ -11,6 +11,11 @@ function createService() {
     city: 'Cotonou',
     level: ProfileLevel.DEBUTANT,
     bio: 'Portfolio débutant',
+    ageBand: '21-25',
+    heightBand: '175-179',
+    specialties: ['DEFILE'],
+    availability: 'IMMEDIATE',
+    externalLinks: null,
     photos: [
       {
         id: 'photo-1',
@@ -24,6 +29,9 @@ function createService() {
       findMany: vi.fn().mockResolvedValue([profile]),
       count: vi.fn().mockResolvedValue(1),
     },
+    profileFavorite: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   };
   const organizations = {
@@ -35,11 +43,22 @@ function createService() {
       expiresAt: new Date('2026-10-27T00:05:00.000Z'),
     }),
   };
+  const entitlements = {
+    resolve: vi.fn().mockResolvedValue({
+      entitlements: { advancedFilters: true, favorites: true },
+    }),
+  };
   return {
-    service: new DiscoveryService(prisma as never, organizations as never, storage as never),
+    service: new DiscoveryService(
+      prisma as never,
+      organizations as never,
+      storage as never,
+      entitlements as never,
+    ),
     prisma,
     organizations,
     storage,
+    entitlements,
   };
 }
 
@@ -78,8 +97,64 @@ describe('DiscoveryService', () => {
       'profiles/profile-1/photos/photo-1.webp',
     );
     expect(result.items[0]).not.toHaveProperty('birthDate');
+    expect(result.items[0]).not.toHaveProperty('heightCm');
+    expect(result.items[0]?.heightBand).toBe('175-179');
     expect(result.items[0]?.photos[0]?.url).toBe('https://storage.example.test/signed');
     expect(result.total).toBe(1);
+  });
+
+  it('filtre par tranches sans sélectionner les valeurs exactes', async () => {
+    const { service, prisma } = createService();
+
+    await service.searchForVerifiedOrganization('agency-1', {
+      ageBand: '21-25',
+      heightBand: '175-179',
+      specialty: 'DEFILE',
+      availability: 'IMMEDIATE',
+      take: 20,
+      skip: 0,
+    });
+
+    const call = prisma.modelProfile.findMany.mock.calls[0]?.[0] as {
+      where: Record<string, unknown>;
+      select: Record<string, unknown>;
+    };
+    expect(call.where).toMatchObject({
+      ageBand: '21-25',
+      heightBand: '175-179',
+      specialties: { has: 'DEFILE' },
+      availability: 'IMMEDIATE',
+    });
+    expect(call.select).not.toHaveProperty('heightCmEncrypted');
+    expect(call.select).not.toHaveProperty('birthDateEncrypted');
+  });
+
+  it('refuse les filtres avancés hors formule Business', async () => {
+    const { service, prisma, entitlements } = createService();
+    entitlements.resolve.mockResolvedValue({
+      entitlements: { advancedFilters: false, favorites: false },
+    });
+
+    await expect(
+      service.searchForVerifiedOrganization('agency-1', { ageBand: '21-25' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.modelProfile.findMany).not.toHaveBeenCalled();
+  });
+
+  it('marque les profils favoris de l’organisation', async () => {
+    const { service, prisma } = createService();
+    prisma.profileFavorite.findMany.mockResolvedValue([{ profileId: 'profile-1' }]);
+
+    const result = await service.searchForVerifiedOrganization('agency-1', { take: 20, skip: 0 });
+
+    expect(prisma.profileFavorite.findMany).toHaveBeenCalledWith({
+      where: {
+        organizationId: 'organization-1',
+        profileId: { in: ['profile-1'] },
+      },
+      select: { profileId: true },
+    });
+    expect(result.items[0]?.favorite).toBe(true);
   });
 
   it('hides profiles blocked by the model from the requesting organization', async () => {

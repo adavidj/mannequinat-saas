@@ -97,9 +97,9 @@ export function PricingBoard() {
       </div>
 
       <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
-        <strong>Aucun paiement n’est ouvert.</strong> Les formules ci-dessous décrivent ce qui sera
-        inclus. Les éléments marqués « Bientôt » ne sont pas encore livrés : ne souscrivez rien
-        avant leur ouverture officielle.
+        <strong>Aucun paiement réel n’est ouvert.</strong> Les formules ci-dessous décrivent ce qui
+        est inclus. L’ouverture commerciale reste une décision séparée : d’ici là, aucun montant
+        n’est encaissé.
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">

@@ -196,6 +196,32 @@ describe('EntitlementsService', () => {
     await expect(premium.service.assertCanViewStats('user-1')).resolves.toBeUndefined();
   });
 
+  it('réserve les filtres avancés, favoris et shortlists aux formules prévues', async () => {
+    const free = createService({ role: UserRole.AGENCE });
+    await expect(
+      free.service.assertCanUseAdvancedFilters('user-1'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(free.service.assertCanManageFavorites('user-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(free.service.assertCanManageShortlists('user-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    const pro = createService({
+      role: UserRole.AGENCE,
+      subscription: activeSubscription({ plan: SubscriptionPlan.AGENCY_PRO }),
+    });
+    await expect(pro.service.assertCanManageFavorites('user-1')).resolves.toBeUndefined();
+    await expect(pro.service.assertCanUseAdvancedFilters('user-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    const business = createService({ role: UserRole.AGENCE, pilot: true });
+    await expect(business.service.assertCanUseAdvancedFilters('user-1')).resolves.toBeUndefined();
+    await expect(business.service.assertCanManageShortlists('user-1')).resolves.toBeUndefined();
+  });
+
   it('résume la consommation réelle pour la page abonnement', async () => {
     const { service } = createService({
       counts: { photos: 3, activeCastings: 1, monthlyContacts: 2 },

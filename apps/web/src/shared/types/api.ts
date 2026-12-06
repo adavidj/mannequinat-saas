@@ -4,6 +4,28 @@ export type ProfileLevel = 'DEBUTANT' | 'CONFIRME';
 
 export type ProfileVisibility = 'PRIVATE' | 'VERIFIED_AGENCIES' | 'PUBLIC';
 
+/** Tranches non sensibles : les valeurs exactes restent chiffrées. */
+export type AgeBand = '18-20' | '21-25' | '26-30' | '31-35' | '36+';
+
+export type HeightBand = '<160' | '160-169' | '170-174' | '175-179' | '180+';
+
+export type ProfileSpecialty =
+  | 'MODE_EDITORIAL'
+  | 'COMMERCIAL_PUBLICITE'
+  | 'BEAUTE'
+  | 'DEFILE'
+  | 'PHOTO'
+  | 'ECOMMERCE'
+  | 'VIDEO';
+
+export type ProfileAvailability = 'IMMEDIATE' | 'TWO_WEEKS' | 'ONE_MONTH' | 'ON_REQUEST';
+
+export type ProfileExternalLinks = {
+  instagram?: string;
+  tiktok?: string;
+  website?: string;
+};
+
 export type PhotoKind = 'PORTRAIT' | 'FULL_BODY_FRONT' | 'FULL_BODY_PROFILE' | 'PORTFOLIO';
 
 export type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -277,7 +299,30 @@ export type DiscoveryModel = {
   city: string;
   level: ProfileLevel;
   bio: string | null;
+  ageBand: AgeBand | null;
+  heightBand: HeightBand | null;
+  specialties: ProfileSpecialty[];
+  availability: ProfileAvailability | null;
+  externalLinks: ProfileExternalLinks | null;
+  favorite: boolean;
   photos: DiscoveryPhoto[];
+};
+
+export type ShortlistSummary = {
+  id: string;
+  name: string;
+  itemCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ShortlistDetail = ShortlistSummary & {
+  items: Array<{
+    id: string;
+    note: string | null;
+    createdAt: string;
+    profile: DiscoveryModel;
+  }>;
 };
 
 export type ConversationSummary = {
@@ -333,6 +378,11 @@ export type ModelProfile = {
   shoeSize: number | null;
   visibility: ProfileVisibility;
   bio: string | null;
+  ageBand: AgeBand | null;
+  heightBand: HeightBand | null;
+  specialties: ProfileSpecialty[];
+  externalLinks: ProfileExternalLinks | null;
+  availability: ProfileAvailability | null;
   createdAt: string;
   updatedAt: string;
 };

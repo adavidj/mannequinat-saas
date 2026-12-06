@@ -22,6 +22,11 @@ function buildProfile(overrides: Record<string, unknown> = {}) {
     shoeSizeEncrypted: null,
     visibility: ProfileVisibility.PRIVATE,
     bio: null,
+    ageBand: '26-30',
+    heightBand: '175-179',
+    specialties: [],
+    externalLinks: null,
+    availability: null,
     createdAt: new Date('2026-10-24T00:00:00.000Z'),
     updatedAt: new Date('2026-10-24T00:00:00.000Z'),
     ...overrides,
@@ -85,6 +90,8 @@ describe('ProfilesService', () => {
           level: ProfileLevel.DEBUTANT,
           birthDateEncrypted: encrypted('2000-01-01'),
           heightCmEncrypted: encrypted('175'),
+          ageBand: '26-30',
+          heightBand: '175-179',
         }),
       }),
     );
@@ -92,6 +99,20 @@ describe('ProfilesService', () => {
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'profile.create' }));
     expect(result.birthDate).toBe('2000-01-01');
     expect(result.heightCm).toBe(175);
+    expect(result.ageBand).toBe('26-30');
+    expect(result.heightBand).toBe('175-179');
+  });
+
+  it('recalcule les tranches quand la taille ou la date change', async () => {
+    const { service, prisma } = createService(buildProfile());
+
+    await service.updateOwnedProfile('user-1', { heightCm: 162 }, {});
+
+    expect(prisma.modelProfile.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ heightBand: '160-169' }),
+      }),
+    );
   });
 
   it('refuses creating a second profile for the same account', async () => {

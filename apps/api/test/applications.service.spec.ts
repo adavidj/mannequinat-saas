@@ -126,7 +126,7 @@ describe('ApplicationsService', () => {
           status: 'ENVOYEE',
           consentGiven: true,
           consentText:
-            "J'autorise cette organisation à consulter mon profil pour ce casting.",
+            "J'autorise cette organisation à consulter mon profil pour ce casting, y compris les tranches d'âge et de taille calculées. Mes mensurations exactes restent chiffrées.",
         }),
       }),
     );

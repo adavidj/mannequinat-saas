@@ -25,6 +25,10 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Ne
   return forward(request, context, 'PATCH');
 }
 
+export async function PUT(request: Request, context: RouteContext): Promise<NextResponse> {
+  return forward(request, context, 'PUT');
+}
+
 export async function DELETE(request: Request, context: RouteContext): Promise<NextResponse> {
   return forward(request, context, 'DELETE');
 }
@@ -32,7 +36,7 @@ export async function DELETE(request: Request, context: RouteContext): Promise<N
 async function forward(
   request: Request,
   context: RouteContext,
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
 ): Promise<NextResponse> {
   const { path } = await context.params;
   if (!path?.length || !path.every((segment) => SEGMENT_PATTERN.test(segment))) {
