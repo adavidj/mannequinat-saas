@@ -167,9 +167,9 @@ export const PLAN_CATALOG: PlanConfig[] = [
       { label: '3 castings actifs', available: true },
       { label: '30 nouveaux contacts par mois', available: true },
       { label: 'Candidatures centralisées', available: true },
-      { label: 'Favoris et notes d’équipe', available: false },
+      { label: 'Favoris', available: true },
     ],
-    available: false,
+    available: true,
   },
   {
     code: 'AGENCY_BUSINESS',
@@ -194,11 +194,11 @@ export const PLAN_CATALOG: PlanConfig[] = [
       { label: 'Tout le plan Pro', available: true },
       { label: '10 castings actifs', available: true },
       { label: '100 nouveaux contacts par mois', available: true },
-      { label: 'Filtres avancés', available: false },
-      { label: 'Shortlists privées', available: false },
-      { label: 'Statistiques de recrutement', available: false },
+      { label: 'Filtres avancés', available: true },
+      { label: 'Shortlists privées', available: true },
+      { label: 'Statistiques de recrutement', available: true },
     ],
-    available: false,
+    available: true,
     highlight: true,
   },
 ];
@@ -264,7 +264,7 @@ export const PRICING_FAQ = [
   {
     question: 'Puis-je souscrire une formule aujourd’hui ?',
     answer:
-      'Les formules et leurs quotas sont désormais définis. L’ouverture des paiements reste conditionnée à la livraison des contreparties encore marquées « Bientôt » (statistiques, filtres avancés, shortlists). D’ici là, aucun paiement réel n’est encaissé.',
+      'Les formules et leurs contreparties sont livrées. Les paiements restent désactivés ou simulés tant que l’ouverture commerciale n’est pas décidée : aucun paiement réel n’est encaissé à ce stade.',
   },
   {
     question: 'Un abonnement garantit-il un contrat ?',

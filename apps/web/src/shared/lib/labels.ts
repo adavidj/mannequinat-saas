@@ -1,15 +1,19 @@
 import type {
+  AgeBand,
   ApplicationStatus,
   BillingInterval,
   CastingCategory,
   CastingRemunerationType,
   CastingStatus,
+  HeightBand,
   ModerationStatus,
   OrganizationType,
   PaymentProvider,
   PaymentStatus,
   PhotoKind,
+  ProfileAvailability,
   ProfileLevel,
+  ProfileSpecialty,
   ProfileVisibility,
   ReportStatus,
   ReportTargetType,
@@ -102,6 +106,39 @@ export const VISIBILITY_LABELS: Record<ProfileVisibility, string> = {
   PRIVATE: 'Privé',
   VERIFIED_AGENCIES: 'Agences vérifiées',
   PUBLIC: 'Public',
+};
+
+export const AGE_BAND_LABELS: Record<AgeBand, string> = {
+  '18-20': '18 à 20 ans',
+  '21-25': '21 à 25 ans',
+  '26-30': '26 à 30 ans',
+  '31-35': '31 à 35 ans',
+  '36+': '36 ans et plus',
+};
+
+export const HEIGHT_BAND_LABELS: Record<HeightBand, string> = {
+  '<160': 'Moins de 160 cm',
+  '160-169': '160 à 169 cm',
+  '170-174': '170 à 174 cm',
+  '175-179': '175 à 179 cm',
+  '180+': '180 cm et plus',
+};
+
+export const PROFILE_SPECIALTY_LABELS: Record<ProfileSpecialty, string> = {
+  MODE_EDITORIAL: 'Mode et éditorial',
+  COMMERCIAL_PUBLICITE: 'Commercial et publicité',
+  BEAUTE: 'Beauté',
+  DEFILE: 'Défilé',
+  PHOTO: 'Photo',
+  ECOMMERCE: 'E-commerce',
+  VIDEO: 'Vidéo',
+};
+
+export const PROFILE_AVAILABILITY_LABELS: Record<ProfileAvailability, string> = {
+  IMMEDIATE: 'Disponible immédiatement',
+  TWO_WEEKS: 'Disponible sous 2 semaines',
+  ONE_MONTH: 'Disponible sous 1 mois',
+  ON_REQUEST: 'Sur demande',
 };
 
 export const MODERATION_LABELS: Record<ModerationStatus, string> = {

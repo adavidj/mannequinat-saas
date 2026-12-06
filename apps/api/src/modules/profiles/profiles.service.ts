@@ -5,7 +5,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModelProfile, ProfileLevel, ProfileVisibility } from '@prisma/client';
+import { ModelProfile, Prisma, ProfileLevel, ProfileVisibility } from '@prisma/client';
+import {
+  type AgeBand,
+  type HeightBand,
+  type ProfileAvailability,
+  type ProfileExternalLinks,
+  type ProfileSpecialty,
+  deriveAgeBand,
+  deriveHeightBand,
+} from '@modelbenin/shared';
 
 import { AuditService } from '../../audit/audit.service';
 import { FieldEncryptionService } from '../../common/crypto/field-encryption.service';
@@ -33,6 +42,11 @@ type OwnerProfile = {
   shoeSize: number | null;
   visibility: ProfileVisibility;
   bio: string | null;
+  ageBand: AgeBand | null;
+  heightBand: HeightBand | null;
+  specialties: ProfileSpecialty[];
+  externalLinks: ProfileExternalLinks | null;
+  availability: ProfileAvailability | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -56,7 +70,7 @@ export class ProfilesService {
       throw new ConflictException('Un profil modèle existe déjà pour ce compte.');
     }
 
-    this.assertAdultBirthDate(input.birthDate);
+    const age = this.assertAdultBirthDate(input.birthDate);
 
     if ((input.visibility ?? ProfileVisibility.PRIVATE) !== ProfileVisibility.PRIVATE) {
       throw new ForbiddenException(
@@ -78,6 +92,14 @@ export class ProfilesService {
         shoeSizeEncrypted: this.encryptOptionalNumber(input.shoeSize),
         visibility: input.visibility ?? ProfileVisibility.PRIVATE,
         bio: input.bio,
+        ageBand: deriveAgeBand(age),
+        heightBand: input.heightCm === undefined ? null : deriveHeightBand(input.heightCm),
+        specialties: input.specialties ?? [],
+        externalLinks:
+          input.externalLinks === undefined
+            ? undefined
+            : (input.externalLinks as Prisma.InputJsonValue),
+        availability: input.availability ?? null,
       },
     });
 
@@ -176,6 +198,16 @@ export class ProfilesService {
           input.shoeSize === undefined ? undefined : this.encryptOptionalNumber(input.shoeSize),
         visibility: input.visibility,
         bio: input.bio,
+        ageBand: input.birthDate
+          ? deriveAgeBand(calculateAge(input.birthDate))
+          : undefined,
+        heightBand: input.heightCm === undefined ? undefined : deriveHeightBand(input.heightCm),
+        specialties: input.specialties,
+        externalLinks:
+          input.externalLinks === undefined
+            ? undefined
+            : (input.externalLinks as Prisma.InputJsonValue),
+        availability: input.availability,
       },
     });
 
@@ -204,7 +236,7 @@ export class ProfilesService {
     return this.toOwnerProfile(profile);
   }
 
-  private assertAdultBirthDate(birthDate: string): void {
+  private assertAdultBirthDate(birthDate: string): number {
     const age = calculateAge(birthDate);
     if (Number.isNaN(age)) {
       throw new BadRequestException('Date de naissance invalide.');
@@ -214,6 +246,7 @@ export class ProfilesService {
         'Seuls les majeurs de 18 ans et plus sont autorisés sur la plateforme.',
       );
     }
+    return age;
   }
 
   private async assertVisibilityAllowed(
@@ -272,6 +305,11 @@ export class ProfilesService {
       shoeSize: this.decryptOptionalNumber(profile.shoeSizeEncrypted),
       visibility: profile.visibility,
       bio: profile.bio,
+      ageBand: (profile.ageBand as AgeBand | null) ?? null,
+      heightBand: (profile.heightBand as HeightBand | null) ?? null,
+      specialties: profile.specialties as ProfileSpecialty[],
+      externalLinks: (profile.externalLinks as ProfileExternalLinks | null) ?? null,
+      availability: (profile.availability as ProfileAvailability | null) ?? null,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt,
     };

@@ -213,6 +213,12 @@ model ModelProfile {
   shoeSizeEncrypted  String?
   visibility         ProfileVisibility @default(PRIVATE)
   bio                String?           @db.Text
+  /** Tranches non sensibles, calculées à l'enregistrement et indexées. */
+  ageBand            String?
+  heightBand         String?
+  specialties        String[]          @default([])
+  externalLinks      Json?
+  availability       String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
@@ -223,9 +229,14 @@ model ModelProfile {
   organizationBlocks ProfileOrganizationBlock[]
   applications       Application[]
   views              ProfileView[]
+  favorites          ProfileFavorite[]
+  shortlistItems     ShortlistItem[]
 
   @@index([level, visibility])
   @@index([city])
+  @@index([ageBand])
+  @@index([heightBand])
+  @@index([availability])
 }
 
 /** Une vue = un profil affiché à une organisation vérifiée, une fois par jour et par organisation. */
@@ -297,9 +308,56 @@ model Organization {
   profileBlocks ProfileOrganizationBlock[]
   castings      Casting[]
   profileViews  ProfileView[]
+  favorites     ProfileFavorite[]
+  shortlists    Shortlist[]
 
   @@index([type, verificationStatus])
   @@index([ownerId])
+}
+
+/** Favori d'une organisation vérifiée, indépendant des shortlists. */
+model ProfileFavorite {
+  id             String   @id @default(cuid())
+  organizationId String
+  profileId      String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  profile      ModelProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, profileId])
+  @@index([organizationId, createdAt])
+  @@index([profileId])
+}
+
+/** Shortlist privée d'une organisation vérifiée. */
+model Shortlist {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        ShortlistItem[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, updatedAt])
+}
+
+model ShortlistItem {
+  id          String   @id @default(cuid())
+  shortlistId String
+  profileId   String
+  note        String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  shortlist Shortlist    @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  profile   ModelProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([shortlistId, profileId])
+  @@index([shortlistId, createdAt])
+  @@index([profileId])
 }
 
 model Casting {

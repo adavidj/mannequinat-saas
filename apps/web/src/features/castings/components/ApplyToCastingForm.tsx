@@ -19,7 +19,7 @@ import {
 import type { ApplicationStatus } from '@/shared/types/api';
 
 export const APPLICATION_CONSENT_TEXT =
-  "J'autorise cette organisation à consulter mon profil pour ce casting.";
+  "J'autorise cette organisation à consulter mon profil pour ce casting, y compris les tranches d'âge et de taille calculées. Mes mensurations exactes restent chiffrées.";
 
 export function ApplyToCastingForm({
   castingId,

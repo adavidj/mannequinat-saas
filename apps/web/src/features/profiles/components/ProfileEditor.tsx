@@ -9,10 +9,18 @@ import {
   formValuesToPayload,
   profileFormSchema,
   profileToFormValues,
+  PROFILE_AVAILABILITY_VALUES,
+  PROFILE_SPECIALTY_VALUES,
   type ProfileFormValues,
 } from '@/features/profiles/schemas';
 import { browserApi, browserApiMessage } from '@/shared/lib/browser-api';
-import { PROFILE_LEVEL_LABELS, VISIBILITY_LABELS, formatDateTime } from '@/shared/lib/labels';
+import {
+  PROFILE_AVAILABILITY_LABELS,
+  PROFILE_LEVEL_LABELS,
+  PROFILE_SPECIALTY_LABELS,
+  VISIBILITY_LABELS,
+  formatDateTime,
+} from '@/shared/lib/labels';
 import {
   alertErrorClass,
   alertSuccessClass,
@@ -92,7 +100,7 @@ export function ProfileEditor({ initialProfile }: ProfileEditorProps) {
 
       <p className="max-w-2xl text-sm leading-6 text-slate-600">
         {profile
-          ? 'Les informations marquées comme sensibles (date de naissance, mensurations) sont chiffrées au repos et ne sont jamais exposées aux agences.'
+          ? 'Les informations sensibles (date de naissance, mensurations exactes) sont chiffrées au repos et ne sont jamais exposées aux agences. Seules des tranches d’âge et de taille calculées peuvent être affichées.'
           : 'Créez votre profil pour pouvoir téléverser vos trois photos guidées. Il restera privé jusqu’à leur approbation.'}
       </p>
 
@@ -251,6 +259,85 @@ export function ProfileEditor({ initialProfile }: ProfileEditorProps) {
               N’indiquez pas votre adresse, votre numéro ou vos réseaux : la messagerie de la
               plateforme les filtre.
             </p>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Spécialités et disponibilité
+          </h2>
+          <p className={hintTextClass}>
+            Elles aident les recruteurs à vous trouver. Vous pouvez en choisir plusieurs.
+          </p>
+          <fieldset className="mt-4">
+            <legend className={labelClass}>Spécialités</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {PROFILE_SPECIALTY_VALUES.map((specialty) => (
+                <label
+                  key={specialty}
+                  className="flex items-center gap-2 text-sm text-slate-700"
+                  htmlFor={`specialty-${specialty}`}
+                >
+                  <input
+                    id={`specialty-${specialty}`}
+                    type="checkbox"
+                    value={specialty}
+                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                    {...register('specialties')}
+                  />
+                  {PROFILE_SPECIALTY_LABELS[specialty]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="mt-5 max-w-md">
+            <label className={labelClass} htmlFor="availability">
+              Disponibilité
+            </label>
+            <select id="availability" className={inputClass} {...register('availability')}>
+              <option value="">Non précisée</option>
+              {PROFILE_AVAILABILITY_VALUES.map((availability) => (
+                <option key={availability} value={availability}>
+                  {PROFILE_AVAILABILITY_LABELS[availability]}
+                </option>
+              ))}
+            </select>
+            {errors.availability ? (
+              <p className={errorTextClass}>{errors.availability.message}</p>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Liens externes
+          </h2>
+          <p className={hintTextClass}>
+            Facultatifs. Ils sont affichés aux agences vérifiées avec votre profil.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                ['instagram', 'Instagram'],
+                ['tiktok', 'TikTok'],
+                ['website', 'Site web'],
+              ] as const
+            ).map(([field, label]) => (
+              <div key={field}>
+                <label className={labelClass} htmlFor={field}>
+                  {label}
+                </label>
+                <input
+                  id={field}
+                  type="url"
+                  className={inputClass}
+                  placeholder="https://"
+                  aria-invalid={Boolean(errors[field])}
+                  {...register(field)}
+                />
+                {errors[field] ? <p className={errorTextClass}>{errors[field]?.message}</p> : null}
+              </div>
+            ))}
           </div>
         </section>
 
