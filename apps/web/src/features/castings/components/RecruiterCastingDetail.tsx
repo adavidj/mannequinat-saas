@@ -26,11 +26,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/lib/ui';
-import type {
-  ApplicationStatus,
-  OwnedCasting,
-  RecruiterApplication,
-} from '@/shared/types/api';
+import type { ApplicationStatus, OwnedCasting, RecruiterApplication } from '@/shared/types/api';
 
 type ActionStatus = 'PRESELECTIONNEE' | 'RETENUE' | 'DECLINEE';
 
@@ -87,13 +83,12 @@ export function RecruiterCastingDetail({
     }
   }
 
-  async function updateApplicationStatus(
-    application: RecruiterApplication,
-    status: ActionStatus,
-  ) {
+  async function updateApplicationStatus(application: RecruiterApplication, status: ActionStatus) {
     if (
       status === 'DECLINEE' &&
-      !window.confirm(`Marquer la candidature de ${application.profile.displayName} comme non retenue ?`)
+      !window.confirm(
+        `Marquer la candidature de ${application.profile.displayName} comme non retenue ?`,
+      )
     ) {
       return;
     }
@@ -194,7 +189,10 @@ export function RecruiterCastingDetail({
 
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Info label="Date de prestation" value={formatDate(casting.eventDate)} />
-          <Info label="Date limite de candidature" value={formatDate(casting.applicationDeadline)} />
+          <Info
+            label="Date limite de candidature"
+            value={formatDate(casting.applicationDeadline)}
+          />
           <Info
             label="Rémunération"
             value={`${REMUNERATION_TYPE_LABELS[casting.remunerationType]} · ${casting.remunerationDetail}`}
@@ -210,9 +208,7 @@ export function RecruiterCastingDetail({
 
         {casting.criteria ? (
           <div className="mt-4 text-sm text-slate-600">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Critères
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Critères</p>
             <p className="mt-1">
               {[
                 casting.criteria.city,
@@ -254,6 +250,8 @@ export function RecruiterCastingDetail({
                       <img
                         src={application.profile.photos[0].url}
                         alt={`Photo de ${application.profile.displayName}`}
+                        width={80}
+                        height={64}
                         className="h-20 w-16 rounded-lg object-cover"
                       />
                     ) : (

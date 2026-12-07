@@ -425,11 +425,16 @@ function DiscoveryCard({
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Photos privées servies par une URL S3 signée de courte durée : elles ne
+          passent volontairement pas par l'optimiseur `next/image`, qui les
+          mettrait en cache côté serveur et les exposerait après expiration. */}
       <div className="aspect-[3/4] bg-slate-100">
         {mainPhoto ? (
           <img
             src={mainPhoto.url}
             alt={`Photo de ${model.displayName}`}
+            width={480}
+            height={640}
             className="h-full w-full object-cover"
             loading="lazy"
           />
@@ -447,6 +452,8 @@ function DiscoveryCard({
               key={photo.id}
               src={photo.url}
               alt=""
+              width={48}
+              height={56}
               className="h-14 w-12 rounded object-cover"
               loading="lazy"
             />
@@ -542,9 +549,7 @@ function DiscoveryCard({
               initialFavorite={model.favorite}
             />
           ) : null}
-          {canShortlist ? (
-            <ShortlistAdder profileId={model.id} shortlists={shortlists} />
-          ) : null}
+          {canShortlist ? <ShortlistAdder profileId={model.id} shortlists={shortlists} /> : null}
         </div>
       </div>
     </article>

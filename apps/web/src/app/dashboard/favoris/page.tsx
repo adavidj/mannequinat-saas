@@ -50,9 +50,7 @@ export default async function SavedProfilesPage() {
     return (
       <div className="space-y-6">
         <header>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Profils enregistrés
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Profils enregistrés</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
             Les favoris et shortlists sont réservés aux agences et recruteurs vérifiés.
           </p>
@@ -77,9 +75,7 @@ export default async function SavedProfilesPage() {
     return (
       <div className="space-y-6">
         <header>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Profils enregistrés
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Profils enregistrés</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
             Les favoris sont inclus dans la formule Recruteur Pro ; les shortlists dans la formule
             Recruteur Business.
@@ -200,6 +196,8 @@ export default async function SavedProfilesPage() {
                       <img
                         src={model.photos[0].url}
                         alt={`Photo de ${model.displayName}`}
+                        width={480}
+                        height={640}
                         className="h-full w-full object-cover"
                         loading="lazy"
                       />

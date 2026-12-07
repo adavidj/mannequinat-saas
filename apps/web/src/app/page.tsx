@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { HeroCanvas } from '@/shared/components/HeroCanvas';
@@ -19,13 +20,15 @@ export const metadata: Metadata = {
     'ModelBénin relie les modèles du Bénin aux agences vérifiées : profils modérés, visibilité par paliers, messagerie encadrée.',
 };
 
+// Dimensions réelles des visuels éditoriaux : elles évitent tout décalage de
+// mise en page et permettent à `next/image` de générer les bonnes tailles.
 const IMAGES = {
-  heroMain: '/editorial/editorial.jpg',
-  heroSecond: '/editorial/editorial-2.jpg',
-  parcoursDebutant: '/editorial/naomi.jpg',
-  parcoursConfirme: '/editorial/awa.jpg',
-  parcoursAgence: '/editorial/agency.jpg',
-};
+  heroMain: { src: '/editorial/editorial.jpg', width: 1000, height: 1250 },
+  heroSecond: { src: '/editorial/editorial-2.jpg', width: 1000, height: 1498 },
+  parcoursDebutant: { src: '/editorial/naomi.jpg', width: 1000, height: 1500 },
+  parcoursConfirme: { src: '/editorial/awa.jpg', width: 1000, height: 1500 },
+  parcoursAgence: { src: '/editorial/agency.jpg', width: 1000, height: 1500 },
+} as const;
 
 const TALENTS = [
   {
@@ -33,36 +36,48 @@ const TALENTS = [
     city: 'Cotonou',
     level: 'Confirmée',
     image: '/editorial/awa.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Fadila Bio Sanni',
     city: 'Porto-Novo',
     level: 'Débutante',
     image: '/editorial/fadila.jpg',
+    width: 1000,
+    height: 1498,
   },
   {
     name: 'Sessi Kpogli',
     city: 'Cotonou',
     level: 'Confirmé',
     image: '/editorial/sessi.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Naomi Adjovi',
     city: 'Abomey-Calavi',
     level: 'Débutante',
     image: '/editorial/naomi.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Rodrigue Hounkpè',
     city: 'Parakou',
     level: 'Confirmé',
     image: '/editorial/rodrigue.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Mireille Agossou',
     city: 'Cotonou',
     level: 'Débutante',
     image: '/editorial/mireille.jpg',
+    width: 1000,
+    height: 1500,
   },
 ];
 
@@ -224,16 +239,18 @@ export default function HomePage() {
             {/* Pile de portraits — version mobile */}
             <div className="mt-2 grid grid-cols-5 gap-3 sm:hidden">
               <div className="col-span-3 overflow-hidden bg-ink-900">
-                <img
-                  src={IMAGES.heroMain}
+                <Image
+                  {...IMAGES.heroMain}
                   alt="Portrait éditorial d’une modèle béninoise"
+                  sizes="(min-width: 640px) 0px, 60vw"
                   className="aspect-[3/4] h-full w-full object-cover grayscale-[25%]"
                 />
               </div>
               <div className="col-span-2 mt-10 overflow-hidden bg-ink-900">
-                <img
-                  src={IMAGES.heroSecond}
+                <Image
+                  {...IMAGES.heroSecond}
                   alt="Second portrait d’exemple"
+                  sizes="(min-width: 640px) 0px, 40vw"
                   className="aspect-[3/4] h-full w-full object-cover grayscale-[40%]"
                 />
               </div>
@@ -244,10 +261,13 @@ export default function HomePage() {
               <Tilt max={10} className="absolute inset-0">
                 <div className="absolute right-0 top-0 w-[70%]">
                   <div className="group relative aspect-[3/4] overflow-hidden bg-ink-900 shadow-lift">
-                    <img
-                      src={IMAGES.heroMain}
+                    <Image
+                      src={IMAGES.heroMain.src}
                       alt="Portrait éditorial d’une modèle béninoise"
-                      className="h-full w-full object-cover grayscale-[30%] contrast-[1.05] transition-transform duration-[1.4s] ease-expo group-hover:scale-[1.04]"
+                      fill
+                      preload
+                      sizes="(min-width: 1024px) 350px, (min-width: 640px) 320px, 1px"
+                      className="object-cover grayscale-[30%] contrast-[1.05] transition-transform duration-[1.4s] ease-expo group-hover:scale-[1.04]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/10 to-transparent" />
                     <div className="absolute inset-x-0 bottom-0 p-5">
@@ -262,10 +282,12 @@ export default function HomePage() {
 
                 <div className="absolute bottom-2 left-0 w-[52%] animate-float">
                   <div className="group relative aspect-[4/5] overflow-hidden bg-ink-900 shadow-lift">
-                    <img
-                      src={IMAGES.heroSecond}
+                    <Image
+                      src={IMAGES.heroSecond.src}
                       alt="Second portrait d’exemple"
-                      className="h-full w-full object-cover grayscale-[45%] transition duration-[1.4s] ease-expo group-hover:grayscale-0"
+                      fill
+                      sizes="(min-width: 1024px) 260px, (min-width: 640px) 240px, 1px"
+                      className="object-cover grayscale-[45%] transition duration-[1.4s] ease-expo group-hover:grayscale-0"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-transparent" />
                     <span className="absolute left-3 top-3 rounded-full border border-white/25 bg-ink-950/50 px-3 py-1 text-[8px] font-semibold uppercase tracking-widest backdrop-blur">
@@ -413,10 +435,12 @@ export default function HomePage() {
                 <Reveal key={item.title} delay={120 + index * 110} className="h-full">
                   <article className="group relative flex h-full flex-col overflow-hidden bg-ink-950 p-7 transition-colors duration-500 hover:bg-ink-900 sm:p-9">
                     <div className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100">
-                      <img
-                        src={item.image}
+                      <Image
+                        src={item.image.src}
                         alt=""
-                        className="h-full w-full object-cover opacity-20 grayscale"
+                        fill
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                        className="object-cover opacity-20 grayscale"
                         loading="lazy"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/20" />
@@ -498,10 +522,13 @@ export default function HomePage() {
                   className="group relative mr-4 w-[230px] shrink-0 sm:mr-5 sm:w-[270px]"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden bg-ink-200">
-                    <img
+                    <Image
                       src={talent.image}
                       alt={`Portrait de ${talent.name}`}
+                      width={talent.width}
+                      height={talent.height}
                       loading="lazy"
+                      sizes="(min-width: 640px) 270px, 230px"
                       className="h-full w-full object-cover grayscale transition-all duration-[1.2s] ease-expo group-hover:scale-[1.05] group-hover:grayscale-0"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/5 to-transparent" />

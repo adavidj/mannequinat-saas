@@ -194,6 +194,8 @@ export function PhotoManager({ photos }: PhotoManagerProps) {
                 <img
                   src={photo.signedUrl}
                   alt="Photo de portfolio"
+                  width={480}
+                  height={640}
                   className="aspect-[3/4] w-full object-cover"
                   loading="lazy"
                 />
@@ -241,6 +243,8 @@ function GuidedPhotoCard({
           <img
             src={photo.signedUrl}
             alt={`Photo ${slot.title.toLowerCase()}`}
+            width={480}
+            height={640}
             className="h-full w-full object-cover"
           />
         ) : (
