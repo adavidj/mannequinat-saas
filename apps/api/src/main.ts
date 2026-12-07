@@ -1,10 +1,15 @@
 import { ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule } from './app.module';
 import { AppConfigService } from './config/app-config.service';
 import { securityHeadersMiddleware } from './config/security-headers';
+import { AlertsService } from './observability/alerts.service';
+import { ObservabilityExceptionFilter } from './observability/observability-exception.filter';
+import { createRequestLoggingMiddleware } from './observability/request-logging.middleware';
+import { SentryService } from './observability/sentry.service';
+import { StructuredLogger } from './observability/structured-logger.service';
 
 async function bootstrap(): Promise<void> {
   // Échouer avant d'ouvrir un port : un secret absent, trop faible ou resté à
@@ -12,7 +17,27 @@ async function bootstrap(): Promise<void> {
   new AppConfigService().validateEnvironment();
 
   const app = await NestFactory.create(AppModule, { rawBody: true });
+
+  // Journal structuré dès le démarrage, y compris pour les logs de Nest.
+  const logger = app.get(StructuredLogger);
+  app.useLogger(logger);
   app.use(securityHeadersMiddleware());
+  app.use(createRequestLoggingMiddleware(logger));
+  app.useGlobalFilters(
+    new ObservabilityExceptionFilter(
+      app.get(HttpAdapterHost),
+      logger,
+      app.get(AlertsService),
+    ),
+  );
+
+  const sentry = app.get(SentryService);
+  logger.event('info', 'api_started', {
+    port: process.env.API_PORT ?? 3001,
+    sentryEnabled: sentry.enabled,
+    billingMode: app.get(AppConfigService).billingMode,
+    version: process.env.SENTRY_RELEASE ?? 'modelbenin-api@0.1.0',
+  });
   // Derrière un reverse proxy (Vercel, Nginx, Caddy), request.ip doit rester fiable
   // pour le rate limiting et le journal d'audit.
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
