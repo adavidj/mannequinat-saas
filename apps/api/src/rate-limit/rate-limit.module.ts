@@ -7,10 +7,33 @@ import { AppConfigService } from '../config/app-config.service';
 import { ConfigModule } from '../config/config.module';
 import { REDIS_CLIENT, RedisThrottlerStorageService } from './redis-throttler.storage';
 
+/**
+ * Le stockage Redis et le client partagent la même configuration : ils vivent
+ * dans un module dédié pour être visibles à la fois par le module de rate
+ * limiting et par les options du throttler.
+ */
+@Module({
+  imports: [ConfigModule],
+  providers: [
+    RedisThrottlerStorageService,
+    {
+      provide: REDIS_CLIENT,
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) =>
+        new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false }),
+    },
+  ],
+  exports: [RedisThrottlerStorageService],
+})
+export class RedisThrottlerStorageModule {}
+
 @Module({
   imports: [
     ThrottlerModule.forRootAsync({
-      imports: [ConfigModule],
+      // `useFactory` ne résout que les providers des modules listés ici : le
+      // stockage Redis doit donc être fourni par un module importé, pas par
+      // `RateLimitModule` lui-même.
+      imports: [ConfigModule, RedisThrottlerStorageModule],
       inject: [AppConfigService, RedisThrottlerStorageService],
       useFactory: (config: AppConfigService, storage: RedisThrottlerStorageService) => ({
         throttlers: [
@@ -32,13 +55,6 @@ import { REDIS_CLIENT, RedisThrottlerStorageService } from './redis-throttler.st
     }),
   ],
   providers: [
-    RedisThrottlerStorageService,
-    {
-      provide: REDIS_CLIENT,
-      inject: [AppConfigService],
-      useFactory: (config: AppConfigService) =>
-        new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false }),
-    },
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

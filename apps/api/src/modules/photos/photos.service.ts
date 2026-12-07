@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ModerationStatus, Photo, PhotoKind, ProfileVisibility } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
+// sharp est un module CommonJS qui exporte directement une fonction. Selon le
+// transpileur (tsc en CommonJS pour Nest, esbuild en ESM pour Vitest), un
+// import namespace donne soit la fonction, soit `{ default: fonction }`.
+import * as sharpModule from 'sharp';
 
 import { AuditService } from '../../audit/audit.service';
 import { AppConfigService } from '../../config/app-config.service';
@@ -12,6 +15,14 @@ import { hasApprovedGuidedPortfolio } from '../profiles/portfolio-requirements';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ModeratePhotoDto } from './dto/moderate-photo.dto';
 import { UploadPhotoDto } from './dto/photo.dto';
+
+type SharpFactory = typeof import('sharp').default;
+const sharpImport: unknown = sharpModule;
+const sharp = (
+  typeof sharpImport === 'function'
+    ? sharpImport
+    : (sharpImport as { default: SharpFactory }).default
+) as SharpFactory;
 
 const MAX_INPUT_PIXELS = 25_000_000;
 const MAX_OUTPUT_DIMENSION = 1_600;

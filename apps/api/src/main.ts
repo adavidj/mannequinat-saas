@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
 import { ValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -12,6 +15,16 @@ import { SentryService } from './observability/sentry.service';
 import { StructuredLogger } from './observability/structured-logger.service';
 
 async function bootstrap(): Promise<void> {
+  // En développement, le `.env` vit à la racine du monorepo. En production, les
+  // variables sont fournies par la plateforme : l'absence de fichier est
+  // normale et ne doit jamais empêcher le démarrage.
+  for (const candidate of [resolve(process.cwd(), '../../.env'), join(process.cwd(), '.env')]) {
+    if (existsSync(candidate)) {
+      process.loadEnvFile(candidate);
+      break;
+    }
+  }
+
   // Échouer avant d'ouvrir un port : un secret absent, trop faible ou resté à
   // l'état d'exemple ne doit jamais laisser démarrer une API de production.
   new AppConfigService().validateEnvironment();

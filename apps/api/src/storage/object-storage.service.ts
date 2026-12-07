@@ -1,4 +1,5 @@
 import {
+  CreateBucketCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
@@ -36,15 +37,35 @@ export class ObjectStorageService {
   }
 
   async putPrivateFile(key: string, body: Buffer, contentType: string): Promise<void> {
-    await this.getClient().send(
-      new PutObjectCommand({
-        Bucket: this.config.s3Bucket,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-        CacheControl: 'private, no-store',
-      }),
-    );
+    const command = new PutObjectCommand({
+      Bucket: this.config.s3Bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      CacheControl: 'private, no-store',
+    });
+    try {
+      await this.getClient().send(command);
+    } catch (error: unknown) {
+      // En développement (MinIO), le bucket peut ne pas encore exister. En
+      // production le bucket est provisionné ; on ne tente la création qu'en
+      // cas d'absence avérée.
+      if (!isNoSuchBucket(error)) {
+        throw error;
+      }
+      await this.ensureBucket();
+      await this.getClient().send(command);
+    }
+  }
+
+  private async ensureBucket(): Promise<void> {
+    try {
+      await this.getClient().send(new CreateBucketCommand({ Bucket: this.config.s3Bucket }));
+    } catch (error: unknown) {
+      if (!isBucketAlreadyOwned(error)) {
+        throw error;
+      }
+    }
   }
 
   async deleteObject(key: string): Promise<void> {
@@ -73,4 +94,13 @@ export class ObjectStorageService {
 
     return { url, expiresAt: new Date(Date.now() + expiresIn * 1_000) };
   }
+}
+
+function isNoSuchBucket(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { name?: string }).name === 'NoSuchBucket';
+}
+
+function isBucketAlreadyOwned(error: unknown): boolean {
+  const name = typeof error === 'object' && error !== null ? (error as { name?: string }).name : '';
+  return name === 'BucketAlreadyOwnedByYou' || name === 'BucketAlreadyExists';
 }
