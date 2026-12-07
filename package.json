@@ -12,6 +12,7 @@
     "build": "pnpm --recursive run build",
     "lint": "eslint . --max-warnings=0",
     "test": "pnpm --recursive run test",
+    "test:e2e": "playwright test",
     "typecheck": "pnpm --recursive run typecheck",
     "db:generate": "pnpm --filter @modelbenin/api run prisma:generate",
     "db:migrate": "pnpm --filter @modelbenin/api run db:migrate",
@@ -21,32 +22,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
-    "@types/express": "^5.0.6",
-    "@types/multer": "^2.3.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.2",
-    "@types/passport-jwt": "^4.0.1",
     "eslint": "^9.39.0",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.0"
-  },
-  "dependencies": {
-    "@aws-sdk/client-s3": "^3.1156.0",
-    "@aws-sdk/s3-request-presigner": "^3.1156.0",
-    "@nestjs/config": "^12.0.1",
-    "@nestjs/jwt": "^12.0.3",
-    "@nestjs/passport": "^12.0.0",
-    "@nestjs/throttler": "^6.7.1",
-    "argon2": "^0.45.1",
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.4",
-    "file-type": "^22.2.0",
-    "ioredis": "^6.0.0",
-    "multer": "^2.5.0",
-    "passport": "^0.7.0",
-    "passport-jwt": "^4.0.1",
-    "sharp": "^0.35.5",
-    "zod": "^4.6.7"
   }
 }
