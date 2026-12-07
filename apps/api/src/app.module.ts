@@ -20,11 +20,15 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { AdminModule } from './modules/admin/admin.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { CastingsModule } from './modules/castings/castings.module';
+import { HealthModule } from './modules/health/health.module';
+import { ObservabilityModule } from './observability/observability.module';
 
 @Module({
   imports: [
     ConfigModule,
     PrismaModule,
+    ObservabilityModule,
+    HealthModule,
     AuditModule,
     AuthModule,
     AccountModule,

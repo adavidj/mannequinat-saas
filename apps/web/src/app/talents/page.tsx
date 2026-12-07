@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -26,6 +27,8 @@ const TALENTS = [
     level: 'Confirmée',
     field: 'Éditorial · Défilé',
     image: '/editorial/awa.jpg',
+    width: 1000,
+    height: 1500,
     tall: true,
   },
   {
@@ -34,6 +37,8 @@ const TALENTS = [
     level: 'Débutante',
     field: 'Beauté · Campagne',
     image: '/editorial/fadila.jpg',
+    width: 1000,
+    height: 1498,
   },
   {
     name: 'Sessi Kpogli',
@@ -41,6 +46,8 @@ const TALENTS = [
     level: 'Confirmé',
     field: 'Défilé · Podium',
     image: '/editorial/sessi.jpg',
+    width: 1000,
+    height: 1500,
     tall: true,
   },
   {
@@ -49,6 +56,8 @@ const TALENTS = [
     level: 'Débutante',
     field: 'Éditorial · Beauté',
     image: '/editorial/naomi.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Rodrigue Hounkpè',
@@ -56,6 +65,8 @@ const TALENTS = [
     level: 'Confirmé',
     field: 'Campagne · Sport',
     image: '/editorial/rodrigue.jpg',
+    width: 1000,
+    height: 1500,
   },
   {
     name: 'Mireille Agossou',
@@ -63,6 +74,8 @@ const TALENTS = [
     level: 'Débutante',
     field: 'Éditorial · Beauté',
     image: '/editorial/mireille.jpg',
+    width: 1000,
+    height: 1500,
     tall: true,
   },
 ];
@@ -166,10 +179,13 @@ export default function TalentsPage() {
                         talent.tall ? 'aspect-[3/4]' : 'aspect-[4/5]'
                       }`}
                     >
-                      <img
+                      <Image
                         src={talent.image}
                         alt={`Portrait de ${talent.name}`}
+                        width={talent.width}
+                        height={talent.height}
                         loading="lazy"
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         className="h-full w-full object-cover grayscale transition-all duration-[1.3s] ease-expo group-hover:scale-[1.05] group-hover:grayscale-0"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/5 to-transparent" />

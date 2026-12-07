@@ -36,6 +36,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:e2e   # parcours Playwright, voir docs/TESTS_E2E.md
 ```
 
 ## Structure

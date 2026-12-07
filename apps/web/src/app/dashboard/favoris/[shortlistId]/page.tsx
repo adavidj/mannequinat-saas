@@ -14,12 +14,7 @@ import {
   formatDate,
 } from '@/shared/lib/labels';
 import { getSessionUser } from '@/shared/lib/session';
-import {
-  alertErrorClass,
-  badgeClass,
-  cardClass,
-  secondaryButtonClass,
-} from '@/shared/lib/ui';
+import { alertErrorClass, badgeClass, cardClass, secondaryButtonClass } from '@/shared/lib/ui';
 import type { EntitlementsSummary, OwnedOrganization, ShortlistDetail } from '@/shared/types/api';
 
 export const metadata: Metadata = { title: 'Shortlist' };
@@ -94,6 +89,8 @@ export default async function ShortlistPage({ params }: ShortlistPageProps) {
                   <img
                     src={item.profile.photos[0].url}
                     alt={`Photo de ${item.profile.displayName}`}
+                    width={480}
+                    height={640}
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />

@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      nest:
+        patterns:
+          - '@nestjs/*'
+      next:
+        patterns:
+          - next
+          - react
+          - react-dom
+          - eslint-config-next
+      prisma:
+        patterns:
+          - prisma
+          - '@prisma/*'
+    ignore:
+      # Les montées de version majeures sont traitées manuellement.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/api
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/web
+    schedule:
+      interval: weekly

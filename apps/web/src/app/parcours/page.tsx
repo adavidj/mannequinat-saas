@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '@/shared/components/icons';
@@ -194,10 +195,12 @@ export default function ParcoursPage() {
 
                     <figure className="relative lg:col-span-6 lg:col-start-7">
                       <div className="relative aspect-[4/3] overflow-hidden bg-ink-900 shadow-soft">
-                        <img
+                        <Image
                           src={etape.image}
                           alt={`Étape ${etape.number} — ${etape.title}`}
-                          className="h-full w-full object-cover grayscale-[25%] transition-transform duration-[1.5s] ease-expo group-hover:scale-[1.04]"
+                          fill
+                          sizes="(min-width: 1024px) 45vw, 100vw"
+                          className="object-cover grayscale-[25%] transition-transform duration-[1.5s] ease-expo group-hover:scale-[1.04]"
                           loading="lazy"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-ink-950/45 via-transparent to-transparent" />

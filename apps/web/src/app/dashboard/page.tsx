@@ -225,6 +225,8 @@ async function ModelOverview() {
                 <img
                   src={photo.signedUrl}
                   alt={`Photo ${photo.kind.toLowerCase()}`}
+                  width={480}
+                  height={640}
                   className="aspect-[3/4] w-full object-cover"
                 />
                 <div className="flex items-center justify-between gap-2 px-3 py-2">

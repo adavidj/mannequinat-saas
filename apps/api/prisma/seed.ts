@@ -8,8 +8,30 @@
  */
 import { PrismaClient, UserRole, UserStatus } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { createCipheriv, randomBytes } from 'node:crypto';
 
 const prisma = new PrismaClient();
+
+/**
+ * Chiffre le secret TOTP du compte administrateur de développement avec le
+ * même algorithme que `FieldEncryptionService` (AES-256-GCM). Permet aux tests
+ * e2e de se connecter au back-office sans enrôlement manuel.
+ */
+function encryptValue(plainText: string, keyBase64: string): string {
+  const key = Buffer.from(keyBase64, 'base64');
+  if (key.length !== 32) {
+    throw new Error('DATA_ENCRYPTION_KEY doit être une clé Base64 de 32 octets.');
+  }
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(plainText, 'utf8'), cipher.final()]);
+  return [
+    'v1',
+    iv.toString('base64'),
+    cipher.getAuthTag().toString('base64'),
+    encrypted.toString('base64'),
+  ].join(':');
+}
 
 async function seedAdmin(): Promise<boolean> {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -24,6 +46,16 @@ async function seedAdmin(): Promise<boolean> {
   }
 
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+  const totpSecret = process.env.ADMIN_TOTP_SECRET?.trim();
+  const encryptionKey = process.env.DATA_ENCRYPTION_KEY;
+  const twoFactor =
+    totpSecret && encryptionKey
+      ? {
+          twoFactorSecretEncrypted: encryptValue(totpSecret, encryptionKey),
+          twoFactorEnabledAt: new Date(),
+        }
+      : {};
+
   await prisma.user.upsert({
     where: { email },
     update: {
@@ -31,6 +63,7 @@ async function seedAdmin(): Promise<boolean> {
       role: UserRole.ADMIN,
       status: UserStatus.ACTIVE,
       emailVerifiedAt: new Date(),
+      ...twoFactor,
     },
     create: {
       email,
@@ -38,6 +71,7 @@ async function seedAdmin(): Promise<boolean> {
       role: UserRole.ADMIN,
       status: UserStatus.ACTIVE,
       emailVerifiedAt: new Date(),
+      ...twoFactor,
     },
   });
   console.info(`Compte administrateur prêt : ${email}`);

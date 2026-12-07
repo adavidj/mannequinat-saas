@@ -19,6 +19,7 @@ import {
 } from '@prisma/client';
 
 import { AppConfigService, type BillingMode } from '../../config/app-config.service';
+import { AlertsService } from '../../observability/alerts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   EntitlementsService,
@@ -131,6 +132,7 @@ export class BillingService {
     private readonly gateway: BillingGateway,
     private readonly notifications: NotificationsService,
     private readonly entitlements: EntitlementsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   async overview(
@@ -425,14 +427,23 @@ export class BillingService {
     payload: unknown,
   ): Promise<{ ok: true; processed: boolean; reason?: string }> {
     if (provider.toLowerCase() !== 'fedapay') {
+      this.alerts.raise('webhook_unknown_provider', 'Webhook de paiement d’un prestataire inconnu', {
+        provider,
+      });
       throw new NotFoundException('Prestataire de paiement inconnu.');
     }
     if (!this.gateway.verifyWebhook(rawBody, signature)) {
+      this.alerts.raise('webhook_signature_invalid', 'Signature de webhook de paiement invalide', {
+        provider,
+      });
       throw new UnauthorizedException('Signature de webhook invalide.');
     }
 
     const reference = this.gateway.extractReference(payload);
     if (!reference) {
+      this.alerts.raise('webhook_payload_invalid', 'Webhook de paiement sans référence marchande', {
+        provider,
+      });
       return { ok: true, processed: false, reason: 'référence absente' };
     }
     const payment = await this.prisma.payment.findUnique({
@@ -440,6 +451,10 @@ export class BillingService {
       select: { id: true, userId: true, subscriptionId: true, provider: true, status: true },
     });
     if (!payment || payment.provider !== PaymentProvider.FEDAPAY) {
+      this.alerts.raise('webhook_unknown_payment', 'Webhook de paiement pour une référence inconnue', {
+        provider,
+        reference,
+      });
       return { ok: true, processed: false, reason: 'paiement inconnu' };
     }
 

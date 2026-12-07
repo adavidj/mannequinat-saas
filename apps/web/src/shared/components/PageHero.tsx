@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -76,13 +77,15 @@ export function PageHero({
           ) : null}
 
           <div
-            className="relative mt-12 animate-fade-up overflow-hidden bg-ink-900 lg:hidden"
+            className="relative mt-12 aspect-[16/10] animate-fade-up overflow-hidden bg-ink-900 lg:hidden"
             style={{ animationDelay: '320ms' }}
           >
-            <img
+            <Image
               src={image}
               alt={imageAlt}
-              className="aspect-[16/10] w-full object-cover grayscale-[30%]"
+              fill
+              sizes="(min-width: 1024px) 1px, 100vw"
+              className="object-cover grayscale-[30%]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-ink-950/70 via-transparent to-transparent" />
           </div>
@@ -91,10 +94,12 @@ export function PageHero({
         <div className="relative hidden lg:col-span-4 lg:col-start-9 lg:block">
           <div className="relative animate-fade-up" style={{ animationDelay: '260ms' }}>
             <div className="relative aspect-[3/4] overflow-hidden bg-ink-900 shadow-lift">
-              <img
+              <Image
                 src={image}
                 alt={imageAlt}
-                className="h-full w-full object-cover grayscale-[35%] contrast-[1.04]"
+                fill
+                sizes="(min-width: 1024px) 30vw, 1px"
+                className="object-cover grayscale-[35%] contrast-[1.04]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/10 to-transparent" />
               <span className="absolute left-4 top-4 font-mono text-[9px] uppercase tracking-widest text-ivory-50/60">

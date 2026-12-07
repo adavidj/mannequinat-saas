@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -143,9 +144,12 @@ export default function MaisonPage() {
 
               <Reveal delay={260}>
                 <figure className="group relative mt-12 overflow-hidden bg-ink-900">
-                  <img
+                  <Image
                     src="/editorial/editorial.jpg"
                     alt="Séance éditoriale ModelBénin"
+                    width={1000}
+                    height={1250}
+                    sizes="(min-width: 1024px) 60vw, 100vw"
                     className="aspect-[16/9] w-full object-cover grayscale-[30%] transition-transform duration-[1.6s] ease-expo group-hover:scale-[1.03]"
                     loading="lazy"
                   />

@@ -70,6 +70,8 @@ export function PhotoModerationQueue({ initialPhotos }: { initialPhotos: AdminPh
               <img
                 src={photo.signedUrl}
                 alt={`Photo ${PHOTO_KIND_LABELS[photo.kind].toLowerCase()}`}
+                width={480}
+                height={640}
                 className="aspect-[3/4] w-full bg-slate-100 object-cover"
                 loading="lazy"
               />

@@ -232,6 +232,7 @@ function createService(
       gateway as never,
       notifications as never,
       entitlements as never,
+      { raise: vi.fn() } as never,
     ),
     prisma,
     gateway,
